@@ -7,8 +7,8 @@ type Props = {
 export function ProjectArchitectureDiagram({ type }: Props) {
 	if (type === 'signstream') {
 		return (
-			<div className="w-full rounded-xl border border-surface0/80 bg-crust/80 p-5 sm:p-6 space-y-6">
-				<div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface0/60 pb-3">
+			<div className="w-full rounded-xl border border-surface0 bg-crust/80 p-5 sm:p-6 space-y-6">
+				<div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface0 pb-3">
 					<div className="flex items-center gap-2">
 						<span className="w-2.5 h-2.5 rounded-full bg-peach" />
 						<span className="text-xs font-mono font-bold text-text uppercase tracking-wider">
@@ -23,7 +23,7 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 				{/* Visual Flow Grid (Responsive Desktop horizontal, Mobile vertical) */}
 				<div className="grid grid-cols-1 md:grid-cols-6 gap-3 relative items-stretch">
 					{/* Stage 1 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-accent font-bold">01 • INPUT</span>
 							<span className="text-xs">📹</span>
@@ -34,13 +34,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								navigator.mediaDevices @ 30 FPS video stream
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							HTML5 Video API
 						</div>
 					</div>
 
 					{/* Stage 2 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-blue font-bold">02 • TRACK</span>
 							<span className="text-xs">🖐</span>
@@ -51,13 +51,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								21 3D points per frame (63 values) normalized
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							MediaPipe Hands
 						</div>
 					</div>
 
 					{/* Stage 3 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-peach font-bold">03 • BUFFER</span>
 							<span className="text-xs">⏱</span>
@@ -68,13 +68,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								Sliding temporal window tracking trajectory
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							Circular ArrayBuffer
 						</div>
 					</div>
 
 					{/* Stage 4 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-mauve font-bold">04 • CLASSIFY</span>
 							<span className="text-xs">🧠</span>
@@ -85,13 +85,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								2-layer Bidirectional GRU across 129 classes
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							PyTorch ➔ ONNX
 						</div>
 					</div>
 
 					{/* Stage 5 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-green font-bold">05 • RUNTIME</span>
 							<span className="text-xs">⚡</span>
@@ -102,13 +102,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								Client-side GPU shader acceleration (WebGL/Wasm)
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							ONNX Runtime Web
 						</div>
 					</div>
 
 					{/* Stage 6 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-accent font-bold">06 • OUTPUT</span>
 							<span className="text-xs">💬</span>
@@ -119,7 +119,7 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								Confidence filter + live caption buffer + TTS
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							Web Speech API
 						</div>
 					</div>
@@ -145,8 +145,8 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 
 	if (type === 'hre') {
 		return (
-			<div className="w-full rounded-xl border border-surface0/80 bg-crust/80 p-5 sm:p-6 space-y-6">
-				<div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface0/60 pb-3">
+			<div className="w-full rounded-xl border border-surface0 bg-crust/80 p-5 sm:p-6 space-y-6">
+				<div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface0 pb-3">
 					<div className="flex items-center gap-2">
 						<span className="w-2.5 h-2.5 rounded-full bg-blue" />
 						<span className="text-xs font-mono font-bold text-text uppercase tracking-wider">
@@ -160,7 +160,7 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 
 				<div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-stretch">
 					{/* Stage 1 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-blue font-bold">01 • INGEST</span>
 							<span className="text-xs">🛰</span>
@@ -171,13 +171,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								Multi-decadal historical surface temp & precipitation records
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							NASA Open Data / NetCDF
 						</div>
 					</div>
 
 					{/* Stage 2 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-teal font-bold">02 • PREPROCESS</span>
 							<span className="text-xs">📐</span>
@@ -188,13 +188,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								Bounding box clipping, missing value imputation, normalization
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							GeoPandas & NumPy
 						</div>
 					</div>
 
 					{/* Stage 3 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-peach font-bold">03 • RISK ENGINE</span>
 							<span className="text-xs">📊</span>
@@ -205,13 +205,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								Statistical Z-score deviations against historical baselines
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							Pandas & SciPy
 						</div>
 					</div>
 
 					{/* Stage 4 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-lavender font-bold">04 • CONTROLS</span>
 							<span className="text-xs">🎛</span>
@@ -222,13 +222,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								Dynamic temporal sliders, bounding box selectors, metrics
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							Streamlit Core
 						</div>
 					</div>
 
 					{/* Stage 5 */}
-					<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+					<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 						<div className="flex items-center justify-between">
 							<span className="text-[10px] font-mono text-green font-bold">05 • VISUALIZE</span>
 							<span className="text-xs">🗺</span>
@@ -239,7 +239,7 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 								Real-time heatmaps, risk anomaly curves, and report export
 							</div>
 						</div>
-						<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+						<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 							Plotly Express & Posit
 						</div>
 					</div>
@@ -262,8 +262,8 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 
 	// Zen Architecture
 	return (
-		<div className="w-full rounded-xl border border-surface0/80 bg-crust/80 p-5 sm:p-6 space-y-6">
-			<div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface0/60 pb-3">
+		<div className="w-full rounded-xl border border-surface0 bg-crust/80 p-5 sm:p-6 space-y-6">
+			<div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface0 pb-3">
 				<div className="flex items-center gap-2">
 					<span className="w-2.5 h-2.5 rounded-full bg-mauve" />
 					<span className="text-xs font-mono font-bold text-text uppercase tracking-wider">
@@ -277,7 +277,7 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 
 			<div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-stretch">
 				{/* Stage 1 */}
-				<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+				<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 					<div className="flex items-center justify-between">
 						<span className="text-[10px] font-mono text-accent font-bold">01 • INPUT</span>
 						<span className="text-xs">💬</span>
@@ -288,13 +288,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 							Inbound conversation text with safety checks
 						</div>
 					</div>
-					<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+					<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 						Gradio Interface
 					</div>
 				</div>
 
 				{/* Stage 2 */}
-				<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+				<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 					<div className="flex items-center justify-between">
 						<span className="text-[10px] font-mono text-mauve font-bold">02 • EMOTION</span>
 						<span className="text-xs">🎭</span>
@@ -305,13 +305,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 							Assigns emotion class (sadness, anxiety, anger, calm)
 						</div>
 					</div>
-					<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+					<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 						Sub-50ms Inference
 					</div>
 				</div>
 
 				{/* Stage 3 */}
-				<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+				<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 					<div className="flex items-center justify-between">
 						<span className="text-[10px] font-mono text-teal font-bold">03 • RETRIEVE</span>
 						<span className="text-xs">📚</span>
@@ -322,13 +322,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 							Dense semantic search over 21 clinical CBT guides
 						</div>
 					</div>
-					<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+					<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 						all-MiniLM-L6-v2 + FAISS
 					</div>
 				</div>
 
 				{/* Stage 4 */}
-				<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+				<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 					<div className="flex items-center justify-between">
 						<span className="text-[10px] font-mono text-peach font-bold">04 • AUGMENT</span>
 						<span className="text-xs">🧩</span>
@@ -339,13 +339,13 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 							Injects clinical grounding & safety guardrails into prompt
 						</div>
 					</div>
-					<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+					<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 						Safe Prompt Templates
 					</div>
 				</div>
 
 				{/* Stage 5 */}
-				<div className="p-3.5 rounded-lg border border-surface1/60 bg-mantle flex flex-col justify-between space-y-2">
+				<div className="p-3.5 rounded-lg border border-surface0 bg-base flex flex-col justify-between space-y-2">
 					<div className="flex items-center justify-between">
 						<span className="text-[10px] font-mono text-green font-bold">05 • GENERATE</span>
 						<span className="text-xs">🌿</span>
@@ -356,7 +356,7 @@ export function ProjectArchitectureDiagram({ type }: Props) {
 							Evidence-grounded response + breathing & grounding prompts
 						</div>
 					</div>
-					<div className="pt-1.5 border-t border-surface0/40 text-[10px] font-mono text-subtext1">
+					<div className="pt-1.5 border-t border-surface0 text-[10px] font-mono text-subtext1">
 						HF Inference API
 					</div>
 				</div>

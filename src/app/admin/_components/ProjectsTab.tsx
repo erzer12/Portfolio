@@ -25,6 +25,7 @@ import {
 	GripVertical,
 	Loader2,
 	Plus,
+	RefreshCw,
 	Save,
 	Star,
 	Trash2,
@@ -34,6 +35,7 @@ import Image from 'next/image';
 import { useEffect, useState, useTransition } from 'react';
 import {
 	deleteProjectAction,
+	fetchGithubReadmeAction,
 	fetchGithubRepoAction,
 	fetchUserGithubReposAction,
 	type GithubRepoSummary,
@@ -43,7 +45,7 @@ import {
 import { FileUpload } from '@/components/ui/FileUpload';
 import type { Project } from '@/types';
 
-type Props = { projects: Project[] };
+type Props = { projects: Project[]; defaultGithubUsername?: string };
 
 const EMPTY: Partial<Project> = {
 	title: '',
@@ -161,18 +163,19 @@ function SortableProjectItem({
 	);
 }
 
-export function ProjectsTab({ projects }: Props) {
+export function ProjectsTab({ projects, defaultGithubUsername = 'erzer12' }: Props) {
 	const [items, setItems] = useState(projects);
 	const [editing, setEditing] = useState<Partial<Project> | null>(null);
 	const [isPending, startTransition] = useTransition();
 	const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 	const [githubUrl, setGithubUrl] = useState('');
 	const [isFetchingGithub, setIsFetchingGithub] = useState(false);
-	const [githubUsername, setGithubUsername] = useState('erzer12');
+	const [githubUsername, setGithubUsername] = useState(defaultGithubUsername);
 	const [userRepos, setUserRepos] = useState<GithubRepoSummary[]>([]);
 	const [selectedRepoUrl, setSelectedRepoUrl] = useState('');
 	const [isFetchingUserRepos, setIsFetchingUserRepos] = useState(false);
 	const [importMode, setImportMode] = useState<'list' | 'url'>('list');
+	const [isSyncingReadme, setIsSyncingReadme] = useState(false);
 	const [tagInput, setTagInput] = useState('');
 
 	useEffect(() => {
@@ -264,6 +267,8 @@ export function ProjectsTab({ projects }: Props) {
 							title: prev.title || data.title,
 							slug: prev.slug || data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
 							description: prev.description || data.description,
+							long_description: prev.long_description || data.readme || '',
+							live: prev.live || data.live || '',
 							github: githubUrl,
 							tags: prev.tags?.length
 								? prev.tags
@@ -272,7 +277,7 @@ export function ProjectsTab({ projects }: Props) {
 					: prev,
 			);
 			setGithubUrl('');
-			setMsg({ text: `Imported repository metadata from GitHub!`, type: 'success' });
+			setMsg({ text: `Imported repository metadata & README from GitHub!`, type: 'success' });
 		} catch (err) {
 			const errorMessage = err instanceof Error ? err.message : 'Failed to import from GitHub';
 			setMsg({ text: errorMessage, type: 'error' });
@@ -304,7 +309,7 @@ export function ProjectsTab({ projects }: Props) {
 		}
 	}
 
-	function handleSelectRepo(repoUrl: string) {
+	async function handleSelectRepo(repoUrl: string) {
 		setSelectedRepoUrl(repoUrl);
 		if (!repoUrl) return;
 		const repo = userRepos.find((r) => r.html_url === repoUrl);
@@ -325,7 +330,38 @@ export function ProjectsTab({ projects }: Props) {
 					}
 				: prev,
 		);
+
+		try {
+			const readme = await fetchGithubReadmeAction(repo.html_url);
+			if (readme) {
+				setEditing((prev) =>
+					prev && !prev.long_description ? { ...prev, long_description: readme } : prev,
+				);
+			}
+		} catch {
+			// README optional
+		}
+
 		setMsg({ text: `Autofilled project form from ${repo.name}!`, type: 'success' });
+	}
+
+	async function handleSyncReadme() {
+		if (!editing?.github) return;
+		setIsSyncingReadme(true);
+		setMsg(null);
+		try {
+			const readme = await fetchGithubReadmeAction(editing.github);
+			setEditing((prev) => (prev ? { ...prev, long_description: readme } : prev));
+			setMsg({
+				text: 'Synced README.md from GitHub into detailed documentation.',
+				type: 'success',
+			});
+		} catch (err) {
+			const errorMessage = err instanceof Error ? err.message : 'Failed to sync README.md';
+			setMsg({ text: errorMessage, type: 'error' });
+		} finally {
+			setIsSyncingReadme(false);
+		}
 	}
 
 	function handleSave(e: React.FormEvent) {
@@ -643,18 +679,45 @@ export function ProjectsTab({ projects }: Props) {
 						/>
 					</FormField>
 
-					{/* Full Long Description */}
-					<FormField id="proj-long-desc" label="Full Detailed Description (Dedicated Detail Page)">
+					{/* Full Long Description (Markdown + Mermaid) */}
+					<div className="space-y-1.5">
+						<div className="flex flex-wrap items-center justify-between gap-2">
+							<label
+								htmlFor="proj-long-desc"
+								className="block text-[11px] font-bold uppercase tracking-wider text-subtext0"
+							>
+								Showcase Markdown &amp; Mermaid Diagrams (Detail Page)
+							</label>
+							{editing.github && (
+								<button
+									type="button"
+									onClick={handleSyncReadme}
+									disabled={isSyncingReadme}
+									className="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-surface1 bg-surface0/60 hover:bg-surface0 text-[11px] font-mono text-accent font-bold transition-colors disabled:opacity-50"
+								>
+									{isSyncingReadme ? (
+										<Loader2 className="w-3 h-3 animate-spin" />
+									) : (
+										<RefreshCw className="w-3 h-3" />
+									)}
+									<span>Sync README from GitHub</span>
+								</button>
+							)}
+						</div>
 						<textarea
 							id="proj-long-desc"
 							name="long_description"
 							value={editing.long_description ?? ''}
 							onChange={handleChange}
-							rows={5}
-							placeholder="In-depth breakdown of architecture, models used, engineering challenges, and results..."
-							className="admin-input-modern leading-relaxed font-sans text-xs"
+							rows={8}
+							placeholder="Supports full GitHub-Flavored Markdown (headings, tables, images, code blocks) and ```mermaid diagrams..."
+							className="admin-input-modern leading-relaxed font-mono text-xs"
 						/>
-					</FormField>
+						<p className="text-[10.5px] text-subtext0/80 font-sans">
+							Tip: Leave Cover Image blank to auto-display your GitHub social preview, or paste{' '}
+							<code className="text-accent">```mermaid</code> blocks for live architecture diagrams.
+						</p>
+					</div>
 
 					{/* Tag pills manager */}
 					<div className="space-y-2">
