@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ACCENT_COLORS, useTheme } from '@/components/theme/ThemeContext';
+import { ThemeCustomizer } from '@/components/theme/ThemeCustomizer';
 import { ensureExternalUrl } from '@/lib/utils';
+import type { FooterLink } from '@/types';
 
 type NavigationProps = {
 	name?: string;
@@ -11,6 +12,7 @@ type NavigationProps = {
 	github?: string;
 	resume?: string;
 	linkedin?: string;
+	externalLinks?: FooterLink[];
 };
 
 export function MinimalNav({
@@ -19,14 +21,20 @@ export function MinimalNav({
 	github = 'https://github.com/erzer12',
 	resume,
 	linkedin = 'https://www.linkedin.com/in/harshilp1/',
+	externalLinks = [],
 }: NavigationProps) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
-	const { palette, accent, setPalette, setAccent } = useTheme();
+
+	// Filter out GitHub & LinkedIn since they already have dedicated entries above
+	const extraLinks = externalLinks.filter((item) => {
+		const lower = item.label.trim().toLowerCase();
+		return lower !== 'github' && lower !== 'linkedin';
+	});
 
 	return (
 		<>
 			{/* Sticky Terminal Masthead */}
-			<header className="sticky top-0 z-30 flex h-20 items-center bg-base/80 backdrop-blur-md border-b border-surface0/40 select-none transition-colors">
+			<header className="sticky top-0 z-30 flex h-20 items-center bg-base/80 backdrop-blur-md border-b border-surface0 select-none transition-colors">
 				<div className="mx-auto max-w-7xl w-full px-6 sm:px-8 md:px-12 lg:px-16 flex items-center justify-between">
 					{/* Breadcrumbs prompt: ~ / harshil ▋ */}
 					<nav aria-label="Breadcrumbs">
@@ -54,7 +62,7 @@ export function MinimalNav({
 					{/* Desktop Navigation Links */}
 					<div className="hidden md:flex items-center space-x-2 lg:space-x-4 text-sm font-medium">
 						<Link
-							href="/#about"
+							href="/about"
 							className="text-text hover:text-accent rounded px-2.5 py-1.5 transition-colors"
 						>
 							About
@@ -81,12 +89,12 @@ export function MinimalNav({
 						<button
 							type="button"
 							onClick={() => setSidebarOpen(true)}
-							className="border border-surface1 hover:border-accent text-subtext0 hover:text-accent cursor-pointer rounded-md px-3 py-1.5 text-xs flex items-center gap-1.5 transition-all shadow-xs"
+							className="border border-surface0 hover:border-accent text-subtext0 hover:text-accent cursor-pointer rounded-md px-3 py-1.5 text-xs flex items-center gap-1.5 transition-all shadow-xs"
 							aria-label="Open theme and navigation settings"
 						>
 							<span
 								className="inline-block w-2.5 h-2.5 rounded-full"
-								style={{ backgroundColor: `var(--color-${accent})` }}
+								style={{ backgroundColor: 'var(--color-accent)' }}
 							/>
 							<span>Theme...</span>
 						</button>
@@ -189,61 +197,10 @@ export function MinimalNav({
 								<circle cx="11.5" cy="7.5" r="1" fill="currentColor" />
 								<circle cx="15.5" cy="10.5" r="1" fill="currentColor" />
 							</svg>
-							<span>Color Palette</span>
+							<span>Theme</span>
 						</h3>
 
-						{/* Dark/Light mode buttons */}
-						<div className="relative mb-3 flex items-center gap-1 rounded-md p-1 bg-surface0/60 ring-1 ring-surface1">
-							<button
-								type="button"
-								onClick={() => setPalette('mocha')}
-								className={`flex-1 cursor-pointer rounded px-2 py-1 text-center text-xs font-medium transition-all ${
-									palette === 'mocha'
-										? 'bg-base text-text shadow-sm ring-1 ring-accent font-semibold'
-										: 'text-subtext0 hover:text-text'
-								}`}
-							>
-								Mocha (Dark)
-							</button>
-							<button
-								type="button"
-								onClick={() => setPalette('latte')}
-								className={`flex-1 cursor-pointer rounded px-2 py-1 text-center text-xs font-medium transition-all ${
-									palette === 'latte'
-										? 'bg-base text-text shadow-sm ring-1 ring-accent font-semibold'
-										: 'text-subtext0 hover:text-text'
-								}`}
-							>
-								Latte (Light)
-							</button>
-						</div>
-					</div>
-
-					{/* 14 Accent Color Dots Grid */}
-					<div>
-						<span className="text-subtext0 text-xs block mb-2 font-medium">
-							Accent Accent Color
-						</span>
-						<div className="grid grid-cols-7 gap-1.5">
-							{ACCENT_COLORS.map((col) => {
-								const isSelected = accent === col.name;
-								return (
-									<button
-										key={col.name}
-										type="button"
-										onClick={() => setAccent(col.name)}
-										title={col.title}
-										className={`aspect-square w-full min-h-[20px] rounded-md transition-all duration-150 relative flex items-center justify-center ${
-											isSelected
-												? 'scale-110 ring-2 ring-accent ring-offset-2 ring-offset-mantle'
-												: 'opacity-70 hover:opacity-100 hover:scale-105'
-										}`}
-										style={{ backgroundColor: col.hex }}
-										aria-label={`Select ${col.title} accent`}
-									/>
-								);
-							})}
-						</div>
+						<ThemeCustomizer ringOffsetClass="ring-offset-mantle" />
 					</div>
 				</div>
 
@@ -251,16 +208,13 @@ export function MinimalNav({
 				<nav className="flex-1 overflow-y-auto p-4">
 					<ul className="space-y-1.5 text-sm">
 						<li>
-							<button
-								type="button"
-								onClick={() => {
-									setSidebarOpen(false);
-									window.location.hash = 'about';
-								}}
-								className="w-full text-left block rounded p-2 text-text hover:bg-surface0 hover:text-accent transition-colors cursor-pointer"
+							<Link
+								href="/about"
+								onClick={() => setSidebarOpen(false)}
+								className="w-full text-left block rounded p-2 text-text hover:bg-surface0 hover:text-accent transition-colors"
 							>
 								About
-							</button>
+							</Link>
 						</li>
 						<li>
 							<Link
@@ -287,6 +241,15 @@ export function MinimalNav({
 								className="w-full text-left block rounded p-2 text-text hover:bg-surface0 hover:text-accent transition-colors"
 							>
 								Contact
+							</Link>
+						</li>
+						<li>
+							<Link
+								href="/socials"
+								onClick={() => setSidebarOpen(false)}
+								className="w-full text-left block rounded p-2 text-text hover:bg-surface0 hover:text-accent transition-colors"
+							>
+								Socials
 							</Link>
 						</li>
 
@@ -347,6 +310,33 @@ export function MinimalNav({
 									<span>✉</span>
 								</a>
 							</li>
+						)}
+
+						{extraLinks.length > 0 && (
+							<>
+								<li>
+									<hr className="my-2.5 border-surface0" />
+								</li>
+								<li className="text-subtext0 px-2 py-1 text-xs uppercase tracking-wider font-semibold">
+									Coding &amp; AI Profiles
+								</li>
+								<li className="px-2 pt-1">
+									<div className="flex flex-wrap gap-1.5">
+										{extraLinks.map((item) => (
+											<a
+												key={item.id}
+												href={ensureExternalUrl(item.url)}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="inline-flex items-center gap-1 rounded-md border border-surface0 bg-surface0/40 px-2.5 py-1 text-[11px] font-mono text-text hover:border-accent hover:text-accent transition-colors"
+											>
+												<span>{item.label}</span>
+												<span aria-hidden="true">↗</span>
+											</a>
+										))}
+									</div>
+								</li>
+							</>
 						)}
 					</ul>
 				</nav>
