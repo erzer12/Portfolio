@@ -3,7 +3,91 @@
 import type React from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
 
-export type Palette = 'mocha' | 'latte';
+export type Palette = 'latte' | 'frappe' | 'macchiato' | 'mocha';
+
+export type PaletteMeta = {
+	id: Palette;
+	name: string;
+	mode: 'dark' | 'light';
+	mermaid: {
+		background: string;
+		primaryColor: string;
+		primaryBorderColor: string;
+		primaryTextColor: string;
+		lineColor: string;
+		secondaryColor: string;
+		tertiaryColor: string;
+	};
+};
+
+export const PALETTES: PaletteMeta[] = [
+	{
+		id: 'latte',
+		name: 'Latte',
+		mode: 'light',
+		mermaid: {
+			background: '#edf0f5',
+			primaryColor: '#ffffff',
+			primaryBorderColor: '#cbd2df',
+			primaryTextColor: '#181b26',
+			lineColor: '#ea580c',
+			secondaryColor: '#e2e6ee',
+			tertiaryColor: '#f5f6f9',
+		},
+	},
+	{
+		id: 'frappe',
+		name: 'Frappe',
+		mode: 'dark',
+		mermaid: {
+			background: '#232634',
+			primaryColor: '#303446',
+			primaryBorderColor: '#51576d',
+			primaryTextColor: '#c6d0f5',
+			lineColor: '#ef9f76',
+			secondaryColor: '#414559',
+			tertiaryColor: '#292c3c',
+		},
+	},
+	{
+		id: 'macchiato',
+		name: 'Macchiato',
+		mode: 'dark',
+		mermaid: {
+			background: '#181926',
+			primaryColor: '#24273a',
+			primaryBorderColor: '#494d64',
+			primaryTextColor: '#cad3f5',
+			lineColor: '#f5a97f',
+			secondaryColor: '#363a4f',
+			tertiaryColor: '#1e2030',
+		},
+	},
+	{
+		id: 'mocha',
+		name: 'Mocha',
+		mode: 'dark',
+		mermaid: {
+			background: '#11111b',
+			primaryColor: '#1e1e2e',
+			primaryBorderColor: '#45475a',
+			primaryTextColor: '#cdd6f4',
+			lineColor: '#fab387',
+			secondaryColor: '#313244',
+			tertiaryColor: '#181825',
+		},
+	},
+];
+
+export const PALETTE_IDS: Palette[] = PALETTES.map((p) => p.id);
+
+export function getPaletteMeta(palette: Palette): PaletteMeta {
+	return PALETTES.find((p) => p.id === palette) ?? PALETTES[3];
+}
+
+export function isLightPalette(palette: Palette): boolean {
+	return getPaletteMeta(palette).mode === 'light';
+}
 
 export type AccentColor =
 	| 'rosewater'
@@ -49,6 +133,7 @@ export const FONT_PRESETS: { id: FontPreset; label: string; name: string }[] = [
 
 type ThemeContextType = {
 	palette: Palette;
+	lastDarkPalette: Palette;
 	accent: AccentColor;
 	fontStyle: FontPreset;
 	setPalette: (palette: Palette) => void;
@@ -57,25 +142,9 @@ type ThemeContextType = {
 	cycleFontStyle: () => void;
 };
 
-export const LATTE_ACCENT_HEX: Record<AccentColor, string> = {
-	rosewater: '#c26553',
-	flamingo: '#c25353',
-	pink: '#be3e95',
-	mauve: '#7c3aed',
-	red: '#dc2626',
-	maroon: '#b91c1c',
-	peach: '#ea580c',
-	yellow: '#d97706',
-	green: '#16a34a',
-	teal: '#0d9488',
-	sky: '#0284c7',
-	sapphire: '#0369a1',
-	blue: '#2563eb',
-	lavender: '#6366f1',
-};
-
 const ThemeContext = createContext<ThemeContextType>({
 	palette: 'mocha',
+	lastDarkPalette: 'mocha',
 	accent: 'peach',
 	fontStyle: 'mono',
 	setPalette: () => {},
@@ -84,14 +153,30 @@ const ThemeContext = createContext<ThemeContextType>({
 	cycleFontStyle: () => {},
 });
 
+function applyPaletteClass(nextPalette: Palette) {
+	document.documentElement.classList.remove(...PALETTE_IDS);
+	document.documentElement.classList.add(nextPalette);
+	document.documentElement.setAttribute(
+		'data-theme-mode',
+		isLightPalette(nextPalette) ? 'light' : 'dark',
+	);
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
 	const [palette, setPaletteState] = useState<Palette>('mocha');
+	const [lastDarkPalette, setLastDarkPalette] = useState<Palette>('mocha');
 	const [accent, setAccentState] = useState<AccentColor>('peach');
 	const [fontStyle, setFontStyleState] = useState<FontPreset>('mono');
 
 	useEffect(() => {
 		try {
-			const savedPalette = localStorage.getItem('catppuccin-palette') as Palette | null;
+			const rawPalette = localStorage.getItem('catppuccin-palette') as Palette | null;
+			const savedPalette = rawPalette && PALETTE_IDS.includes(rawPalette) ? rawPalette : null;
+			const rawLastDark = localStorage.getItem('catppuccin-last-dark') as Palette | null;
+			const savedLastDark =
+				rawLastDark && PALETTE_IDS.includes(rawLastDark) && !isLightPalette(rawLastDark)
+					? rawLastDark
+					: 'mocha';
 			const savedAccent = localStorage.getItem('catppuccin-accent') as AccentColor | null;
 			const savedFont = (localStorage.getItem('portfolio-font') as FontPreset) || 'mono';
 
@@ -102,19 +187,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 			const initialFont: FontPreset = savedFont;
 
 			setPaletteState(initialPalette);
+			setLastDarkPalette(isLightPalette(initialPalette) ? savedLastDark : initialPalette);
 			setAccentState(initialAccent);
 			setFontStyleState(initialFont);
 
-			document.documentElement.classList.remove('mocha', 'latte');
-			document.documentElement.classList.add(initialPalette);
+			applyPaletteClass(initialPalette);
 			document.documentElement.setAttribute('data-accent', initialAccent);
 			document.documentElement.setAttribute('data-font', initialFont);
-
-			const hex =
-				initialPalette === 'latte'
-					? LATTE_ACCENT_HEX[initialAccent]
-					: (ACCENT_COLORS.find((c) => c.name === initialAccent)?.hex ?? '#fab387');
-			document.documentElement.style.setProperty('--current-accent-color', hex);
+			document.documentElement.style.setProperty(
+				'--current-accent-color',
+				`var(--color-${initialAccent})`,
+			);
 		} catch {
 			// fallback silently
 		}
@@ -122,16 +205,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 	const setPalette = (newPalette: Palette) => {
 		setPaletteState(newPalette);
+		if (!isLightPalette(newPalette)) {
+			setLastDarkPalette(newPalette);
+		}
 		try {
 			localStorage.setItem('catppuccin-palette', newPalette);
-			document.documentElement.classList.remove('mocha', 'latte');
-			document.documentElement.classList.add(newPalette);
-
-			const hex =
-				newPalette === 'latte'
-					? LATTE_ACCENT_HEX[accent]
-					: (ACCENT_COLORS.find((c) => c.name === accent)?.hex ?? '#fab387');
-			document.documentElement.style.setProperty('--current-accent-color', hex);
+			if (!isLightPalette(newPalette)) {
+				localStorage.setItem('catppuccin-last-dark', newPalette);
+			}
+			applyPaletteClass(newPalette);
+			document.documentElement.style.setProperty(
+				'--current-accent-color',
+				`var(--color-${accent})`,
+			);
 		} catch {
 			// ignore
 		}
@@ -142,12 +228,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 		try {
 			localStorage.setItem('catppuccin-accent', newAccent);
 			document.documentElement.setAttribute('data-accent', newAccent);
-
-			const hex =
-				palette === 'latte'
-					? LATTE_ACCENT_HEX[newAccent]
-					: (ACCENT_COLORS.find((c) => c.name === newAccent)?.hex ?? '#fab387');
-			document.documentElement.style.setProperty('--current-accent-color', hex);
+			document.documentElement.style.setProperty(
+				'--current-accent-color',
+				`var(--color-${newAccent})`,
+			);
 		} catch {
 			// ignore
 		}
@@ -173,6 +257,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 		<ThemeContext.Provider
 			value={{
 				palette,
+				lastDarkPalette,
 				accent,
 				fontStyle,
 				setPalette,

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inconsolata, Instrument_Serif, Inter, Space_Grotesk } from 'next/font/google';
+import { Instrument_Serif, Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import './base.css';
 import './components.css';
 import './app.css';
@@ -9,12 +9,12 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import { ThemeProvider } from '@/components/theme/ThemeContext';
 import { getProfile } from '@/lib/data/profile';
 
-// Primary monospace — Inconsolata (variable font, all weights)
-const inconsolata = Inconsolata({
+// Primary monospace — JetBrains Mono (variable font, all weights)
+const jetbrainsMono = JetBrains_Mono({
 	subsets: ['latin'],
 	display: 'swap',
-	variable: '--font-inconsolata',
-	fallback: ['JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+	variable: '--font-jetbrains-mono',
+	fallback: ['Menlo', 'Monaco', 'Consolas', 'monospace'],
 });
 
 // Sub / body font — Inter (variable font, all weights)
@@ -115,18 +115,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 		<html
 			lang="en"
 			suppressHydrationWarning
-			className={`bg-base font-mono text-text selection:bg-surface1 selection:text-accent caret-accent min-h-screen ${inconsolata.variable} ${inter.variable} ${instrumentSerif.variable} ${spaceGrotesk.variable}`}
+			className={`bg-base font-mono text-text selection:bg-surface1 selection:text-accent caret-accent min-h-screen ${jetbrainsMono.variable} ${inter.variable} ${instrumentSerif.variable} ${spaceGrotesk.variable}`}
 		>
 			<head>
 				<script data-theme-init>
 					{`
 						(function() {
 							try {
-								var palette = localStorage.getItem('catppuccin-palette') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'latte' : 'mocha');
+								var valid = ['latte', 'frappe', 'macchiato', 'mocha'];
+								var raw = localStorage.getItem('catppuccin-palette');
+								var palette = (raw && valid.indexOf(raw) !== -1) ? raw : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'latte' : 'mocha');
 								var accent = localStorage.getItem('catppuccin-accent') || 'peach';
 								var font = localStorage.getItem('portfolio-font') || 'mono';
-								document.documentElement.classList.remove('mocha', 'latte', 'frappe', 'macchiato');
+								document.documentElement.classList.remove.apply(document.documentElement.classList, valid);
 								document.documentElement.classList.add(palette);
+								document.documentElement.setAttribute('data-theme-mode', palette === 'latte' ? 'light' : 'dark');
 								document.documentElement.setAttribute('data-accent', accent);
 								document.documentElement.setAttribute('data-font', font);
 								document.documentElement.style.setProperty('--current-accent-color', 'var(--color-' + accent + ')');

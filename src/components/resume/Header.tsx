@@ -13,8 +13,6 @@ type HeaderProps = {
 	github?: string;
 	linkedin?: string;
 	resume?: string;
-	image?: string;
-	customAscii?: string | null;
 };
 
 export function Header({

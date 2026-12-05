@@ -65,7 +65,7 @@ function AffiliationIcon({ item, size = 'sm' }: { item: Affiliation; size?: 'sm'
 	// 3. Fallback initials badge
 	return (
 		<span
-			className={`flex items-center justify-center rounded bg-surface0 border border-surface1/60 font-mono font-bold text-accent shrink-0 ${
+			className={`flex items-center justify-center rounded bg-surface0 border border-surface0 font-mono font-bold text-accent shrink-0 ${
 				size === 'sm' ? 'h-7 w-7 text-xs' : 'h-10 w-10 text-sm'
 			}`}
 		>
@@ -227,12 +227,12 @@ export function AffiliationRibbon({ items }: AffiliationRibbonProps) {
 						pointerEvents: 'auto',
 						zIndex: 50,
 					}}
-					className="border-surface0 bg-mantle text-text shadow-xl z-50 max-w-xs rounded-xl border p-4 animate-in fade-in-0 zoom-in-95 duration-150 font-sans text-left"
+					className="border-surface0 bg-base text-text shadow-lg z-50 max-w-xs rounded-xl border p-4 animate-in fade-in-0 zoom-in-95 duration-150 font-sans text-left"
 				>
 					{/* Header row: Logo, Organization, Role, and Close */}
 					<div className="mb-3 flex items-start justify-between gap-2">
 						<div className="flex items-center gap-3 min-w-0">
-							<div className="h-10 w-10 shrink-0 rounded-md bg-surface0/60 border border-surface1/60 flex items-center justify-center p-1 overflow-hidden">
+							<div className="h-10 w-10 shrink-0 rounded-md bg-surface0/60 border border-surface0 flex items-center justify-center p-1 overflow-hidden">
 								<AffiliationIcon item={activeAff} size="md" />
 							</div>
 							<div className="min-w-0">

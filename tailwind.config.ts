@@ -37,11 +37,10 @@ const config: Config = {
 				lavender: 'var(--color-lavender)',
 			},
 			fontFamily: {
-				mono: ['var(--font-inconsolata)', 'Inconsolata', 'var(--font-mono)', 'JetBrains Mono', 'Menlo', 'monospace'],
+				mono: ['var(--font-jetbrains-mono)', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
 				sans: ['var(--font-inter)', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
 				serif: ['var(--font-instrument-serif)', 'var(--font-serif)', 'Instrument Serif', 'Georgia', 'serif'],
-				grotesk: ['var(--font-inconsolata)', 'Inconsolata', 'var(--font-grotesk)', 'JetBrains Mono', 'monospace'],
-				inconsolata: ['var(--font-inconsolata)', 'Inconsolata', 'JetBrains Mono', 'monospace'],
+				grotesk: ['var(--font-jetbrains-mono)', 'JetBrains Mono', 'var(--font-grotesk)', 'monospace'],
 				inter: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
 			},
 		},

@@ -24,6 +24,10 @@ export default async function ContactPage() {
 	const linkedin = ensureExternalUrl(
 		profile?.social?.linkedin || 'https://www.linkedin.com/in/harshilp1/',
 	);
+	const githubLabel = github.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+	const linkedinLabel = linkedin
+		.replace(/^https?:\/\/(www\.)?linkedin\.com\/in\//i, 'in/')
+		.replace(/\/$/, '');
 
 	return (
 		<div className="min-h-screen flex flex-col bg-base text-text selection:bg-surface1 selection:text-accent font-mono transition-colors">
@@ -33,11 +37,12 @@ export default async function ContactPage() {
 				github={github}
 				resume={profile?.resume}
 				linkedin={linkedin}
+				externalLinks={footerLinks}
 			/>
 
 			<main className="flex-1 mx-auto w-full max-w-7xl px-6 sm:px-8 md:px-12 lg:px-16 py-6 sm:py-10 space-y-10 pb-20">
 				{/* Breadcrumb Header */}
-				<header className="space-y-3 border-b border-surface0/60 pb-6">
+				<header className="space-y-3 border-b border-surface0 pb-6">
 					<div className="space-y-1">
 						<div className="flex items-center gap-2">
 							<h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-text">
@@ -55,9 +60,9 @@ export default async function ContactPage() {
 				<div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
 					{/* Left Column: Direct Contact Methods & Opportunities Note */}
 					<div className="flex flex-col">
-						<div className="rounded-xl border border-surface0/80 bg-mantle p-6 sm:p-8 shadow-lg flex-1 flex flex-col justify-between">
+						<div className="rounded-xl border border-surface0 bg-base p-6 sm:p-8 shadow-lg flex-1 flex flex-col justify-between">
 							{/* Header matching the right column form header */}
-							<div className="space-y-1 border-b border-surface0/60 pb-4">
+							<div className="space-y-1 border-b border-surface0 pb-4">
 								<h2 className="text-xl font-bold text-text font-mono">Direct Channels</h2>
 								<p className="text-xs text-subtext0">
 									Direct lines of communication and current availability.
@@ -67,7 +72,7 @@ export default async function ContactPage() {
 							{/* Content items distributed evenly */}
 							<div className="flex-1 flex flex-col justify-between pt-6 space-y-4">
 								{/* Opportunities Note */}
-								<div className="p-4 rounded-xl bg-surface0/30 border border-surface1/30 space-y-2">
+								<div className="p-4 rounded-xl bg-surface0/30 border border-surface0 space-y-2">
 									<div className="flex items-center gap-2 text-xs font-mono text-green font-semibold">
 										<span className="w-2 h-2 rounded-full bg-green inline-block animate-pulse" />
 										<span>Open to Opportunities</span>
@@ -82,7 +87,7 @@ export default async function ContactPage() {
 								{/* Email Card */}
 								<a
 									href={`mailto:${email}`}
-									className="group p-4 rounded-xl border border-surface0/80 bg-surface0/20 hover:bg-surface0/50 hover:border-surface1 transition-all duration-200 flex items-center justify-between"
+									className="group p-4 rounded-xl border border-surface0 bg-base hover:bg-surface0/30 hover:border-surface1 transition-all duration-200 flex items-center justify-between"
 								>
 									<div className="flex items-center gap-3.5">
 										<div className="w-10 h-10 rounded-lg bg-surface0 flex items-center justify-center text-peach group-hover:scale-105 transition-transform flex-shrink-0">
@@ -103,7 +108,7 @@ export default async function ContactPage() {
 									href={linkedin}
 									target="_blank"
 									rel="noopener noreferrer"
-									className="group p-4 rounded-xl border border-surface0/80 bg-surface0/20 hover:bg-surface0/50 hover:border-surface1 transition-all duration-200 flex items-center justify-between"
+									className="group p-4 rounded-xl border border-surface0 bg-base hover:bg-surface0/30 hover:border-surface1 transition-all duration-200 flex items-center justify-between"
 								>
 									<div className="flex items-center gap-3.5">
 										<div className="w-10 h-10 rounded-lg bg-surface0 flex items-center justify-center text-blue group-hover:scale-105 transition-transform flex-shrink-0">
@@ -112,7 +117,7 @@ export default async function ContactPage() {
 										<div>
 											<div className="text-[11px] font-mono text-subtext1">LinkedIn Profile</div>
 											<div className="text-xs sm:text-sm font-sans font-bold text-text group-hover:text-accent transition-colors">
-												in/harshilp1
+												{linkedinLabel}
 											</div>
 										</div>
 									</div>
@@ -124,7 +129,7 @@ export default async function ContactPage() {
 									href={github}
 									target="_blank"
 									rel="noopener noreferrer"
-									className="group p-4 rounded-xl border border-surface0/80 bg-surface0/20 hover:bg-surface0/50 hover:border-surface1 transition-all duration-200 flex items-center justify-between"
+									className="group p-4 rounded-xl border border-surface0 bg-base hover:bg-surface0/30 hover:border-surface1 transition-all duration-200 flex items-center justify-between"
 								>
 									<div className="flex items-center gap-3.5">
 										<div className="w-10 h-10 rounded-lg bg-surface0 flex items-center justify-center text-text group-hover:scale-105 transition-transform flex-shrink-0">
@@ -133,7 +138,7 @@ export default async function ContactPage() {
 										<div>
 											<div className="text-[11px] font-mono text-subtext1">GitHub Activity</div>
 											<div className="text-xs sm:text-sm font-sans font-bold text-text group-hover:text-accent transition-colors">
-												github.com/erzer12
+												{githubLabel}
 											</div>
 										</div>
 									</div>
@@ -151,7 +156,6 @@ export default async function ContactPage() {
 			</main>
 
 			<MinimalFooter
-				links={footerLinks}
 				email={email}
 				github={github}
 				linkedin={linkedin}

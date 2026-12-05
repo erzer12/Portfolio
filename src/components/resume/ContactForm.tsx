@@ -78,8 +78,8 @@ export function ContactForm({ recipientEmail = 'harshilp1234@gmail.com' }: Props
 	};
 
 	return (
-		<div className="rounded-xl border border-surface0/80 bg-mantle p-6 sm:p-8 shadow-lg font-sans flex-1 h-full flex flex-col justify-between">
-			<div className="space-y-1 border-b border-surface0/60 pb-4">
+		<div className="rounded-xl border border-surface0 bg-base p-6 sm:p-8 shadow-lg font-sans flex-1 h-full flex flex-col justify-between">
+			<div className="space-y-1 border-b border-surface0 pb-4">
 				<h2 className="text-xl font-bold text-text font-mono">Send a Message</h2>
 				<p className="text-xs text-subtext0">
 					Drop a note regarding opportunities, collaboration, or questions.
@@ -148,7 +148,7 @@ export function ContactForm({ recipientEmail = 'harshilp1234@gmail.com' }: Props
 						className={`w-full rounded-lg border px-3.5 py-2.5 text-sm bg-base text-text transition-colors focus:outline-none ${
 							fieldErrors.name
 								? 'border-red focus:border-red focus:ring-1 focus:ring-red'
-								: 'border-surface1 focus:border-accent'
+								: 'border-surface0 focus:border-accent'
 						} disabled:opacity-50`}
 						aria-required="true"
 						aria-invalid={Boolean(fieldErrors.name)}
@@ -182,7 +182,7 @@ export function ContactForm({ recipientEmail = 'harshilp1234@gmail.com' }: Props
 						className={`w-full rounded-lg border px-3.5 py-2.5 text-sm bg-base text-text transition-colors focus:outline-none ${
 							fieldErrors.email
 								? 'border-red focus:border-red focus:ring-1 focus:ring-red'
-								: 'border-surface1 focus:border-accent'
+								: 'border-surface0 focus:border-accent'
 						} disabled:opacity-50`}
 						aria-required="true"
 						aria-invalid={Boolean(fieldErrors.email)}
@@ -216,7 +216,7 @@ export function ContactForm({ recipientEmail = 'harshilp1234@gmail.com' }: Props
 						className={`w-full rounded-lg border px-3.5 py-2.5 text-sm bg-base text-text transition-colors focus:outline-none resize-y ${
 							fieldErrors.message
 								? 'border-red focus:border-red focus:ring-1 focus:ring-red'
-								: 'border-surface1 focus:border-accent'
+								: 'border-surface0 focus:border-accent'
 						} disabled:opacity-50`}
 						aria-required="true"
 						aria-invalid={Boolean(fieldErrors.message)}

@@ -3,10 +3,8 @@
 import { useEffect, useState } from 'react';
 import { FaEnvelope, FaGithub, FaInstagram, FaLinkedin } from 'react-icons/fa6';
 import { ensureExternalUrl } from '@/lib/utils';
-import type { FooterLink } from '@/types';
 
 type Props = {
-	links?: FooterLink[];
 	lastCommitSha?: string;
 	github?: string;
 	linkedin?: string;
@@ -15,7 +13,6 @@ type Props = {
 };
 
 export function MinimalFooter({
-	links: _links,
 	lastCommitSha = '3b18d67',
 	github = 'https://github.com/erzer12',
 	linkedin = 'https://www.linkedin.com/in/harshilp1/',
@@ -40,10 +37,12 @@ export function MinimalFooter({
 		return `${mins}:${secs}`;
 	};
 
+	const commitRepoBase = ensureExternalUrl(github).replace(/\/$/, '');
+
 	return (
 		<footer className="w-full mt-12 pb-12 font-mono">
 			<div className="mx-auto max-w-7xl px-6 sm:px-8 md:px-12 lg:px-16">
-				<div className="bg-crust text-subtext0 border-surface0/60 flex h-auto flex-col items-center justify-center gap-y-3 rounded-lg border p-5 text-sm md:flex-row md:justify-between md:gap-y-0 shadow-sm">
+				<div className="border-surface0 bg-base text-subtext0 flex h-auto flex-col items-center justify-center gap-y-3 rounded-xl border p-5 text-sm md:flex-row md:justify-between md:gap-y-0 shadow-lg">
 					{/* Left Column: Copyright & Status Indicator */}
 					<div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 md:justify-start">
 						<span className="whitespace-nowrap">© {new Date().getFullYear()} Harshil P</span>
@@ -80,7 +79,7 @@ export function MinimalFooter({
 
 						{/* Latest Deployment Commit */}
 						<a
-							href={`https://github.com/erzer12/Portfolio/commit/${lastCommitSha}`}
+							href={`${commitRepoBase}/Portfolio/commit/${lastCommitSha}`}
 							target="_blank"
 							rel="noopener noreferrer"
 							className="text-subtext1 hover:text-accent flex items-center gap-x-1 transition-colors duration-200"

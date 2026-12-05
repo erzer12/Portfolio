@@ -60,16 +60,12 @@
 	--tag-text: var(--color-text);
 	--accent: var(--current-accent-color);
 
-	/* Typography — Inconsolata (primary mono + labels) + Inter (body/sub) */
-	--font-mono:
-		var(--font-inconsolata, "Inconsolata"), "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
-	--font-body:
-		var(--font-inconsolata, "Inconsolata"), "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
-	--font-display:
-		var(--font-inconsolata, "Inconsolata"), "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+	/* Typography — JetBrains Mono (primary mono + labels) + Inter (body/sub) */
+	--font-mono: var(--font-jetbrains-mono, "JetBrains Mono"), Menlo, Monaco, Consolas, monospace;
+	--font-body: var(--font-jetbrains-mono, "JetBrains Mono"), Menlo, Monaco, Consolas, monospace;
+	--font-display: var(--font-jetbrains-mono, "JetBrains Mono"), Menlo, Monaco, Consolas, monospace;
 	--font-serif: var(--font-instrument-serif, "Instrument Serif"), Georgia, serif;
-	--font-grotesk:
-		var(--font-inconsolata, "Inconsolata"), "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+	--font-grotesk: var(--font-jetbrains-mono, "JetBrains Mono"), Menlo, Monaco, Consolas, monospace;
 
 	/* Layout */
 	--max-width: 1150px;
@@ -117,6 +113,94 @@
 	--ink-muted: var(--color-subtext0);
 	--ink-faint: var(--color-overlay0);
 	--ink-bright: #0f172a;
+	--rule: var(--color-surface0);
+	--tag-border: var(--color-surface1);
+	--tag-text: var(--color-text);
+	--accent: var(--current-accent-color);
+}
+
+.macchiato {
+	/* Catppuccin Macchiato (Dark) */
+	--color-base: #24273a;
+	--color-mantle: #1e2030;
+	--color-crust: #181926;
+	--color-surface0: #363a4f;
+	--color-surface1: #494d64;
+	--color-surface2: #5b6078;
+	--color-overlay0: #6e738d;
+	--color-overlay1: #8087a2;
+	--color-overlay2: #939ab7;
+	--color-subtext0: #a5adcb;
+	--color-subtext1: #b8c0e0;
+	--color-text: #cad3f5;
+
+	/* Accents */
+	--color-rosewater: #f4dbd6;
+	--color-flamingo: #f0c6c6;
+	--color-pink: #f5bde6;
+	--color-mauve: #c6a0f6;
+	--color-red: #ed8796;
+	--color-maroon: #ee99a0;
+	--color-peach: #f5a97f;
+	--color-yellow: #eed49f;
+	--color-green: #a6da95;
+	--color-teal: #8bd5ca;
+	--color-sky: #91d7e3;
+	--color-sapphire: #7dc4e4;
+	--color-blue: #8aadf4;
+	--color-lavender: #b7bdf8;
+	--current-accent-color: var(--color-peach);
+	--accent-fg: #181926;
+	--wall: var(--color-base);
+	--wall-dark: var(--color-surface0);
+	--ink: var(--color-text);
+	--ink-muted: var(--color-subtext0);
+	--ink-faint: var(--color-overlay0);
+	--ink-bright: #fff;
+	--rule: var(--color-surface0);
+	--tag-border: var(--color-surface1);
+	--tag-text: var(--color-text);
+	--accent: var(--current-accent-color);
+}
+
+.frappe {
+	/* Catppuccin Frappé (Dark) */
+	--color-base: #303446;
+	--color-mantle: #292c3c;
+	--color-crust: #232634;
+	--color-surface0: #414559;
+	--color-surface1: #51576d;
+	--color-surface2: #626880;
+	--color-overlay0: #737994;
+	--color-overlay1: #838ba7;
+	--color-overlay2: #949cbb;
+	--color-subtext0: #a5adce;
+	--color-subtext1: #b5bfe2;
+	--color-text: #c6d0f5;
+
+	/* Accents */
+	--color-rosewater: #f2d5cf;
+	--color-flamingo: #eebebe;
+	--color-pink: #f4b8e4;
+	--color-mauve: #ca9ee6;
+	--color-red: #e78284;
+	--color-maroon: #ea999c;
+	--color-peach: #ef9f76;
+	--color-yellow: #e5c890;
+	--color-green: #a6d189;
+	--color-teal: #81c8be;
+	--color-sky: #99d1db;
+	--color-sapphire: #85c1dc;
+	--color-blue: #8caaee;
+	--color-lavender: #babbf1;
+	--current-accent-color: var(--color-peach);
+	--accent-fg: #232634;
+	--wall: var(--color-base);
+	--wall-dark: var(--color-surface0);
+	--ink: var(--color-text);
+	--ink-muted: var(--color-subtext0);
+	--ink-faint: var(--color-overlay0);
+	--ink-bright: #fff;
 	--rule: var(--color-surface0);
 	--tag-border: var(--color-surface1);
 	--tag-text: var(--color-text);
@@ -287,8 +371,7 @@ html[data-font="modern"] {
 		var(--font-inter, "Inter"), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 		sans-serif;
 	--font-display: var(--font-space-grotesk, "Space Grotesk"), system-ui, sans-serif;
-	--font-grotesk:
-		var(--font-inconsolata, "Inconsolata"), "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+	--font-grotesk: var(--font-jetbrains-mono, "JetBrains Mono"), Menlo, Monaco, Consolas, monospace;
 }
 
 html[data-font="geometric"] {
@@ -299,8 +382,7 @@ html[data-font="geometric"] {
 		var(--font-space-grotesk, "Space Grotesk"), system-ui, -apple-system, BlinkMacSystemFont,
 		"Segoe UI", sans-serif;
 	--font-display: var(--font-space-grotesk, "Space Grotesk"), system-ui, sans-serif;
-	--font-grotesk:
-		var(--font-inconsolata, "Inconsolata"), "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+	--font-grotesk: var(--font-jetbrains-mono, "JetBrains Mono"), Menlo, Monaco, Consolas, monospace;
 }
 
 html[data-font="editorial"] {
@@ -308,8 +390,7 @@ html[data-font="editorial"] {
 	--font-body: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
 	--font-display: "Fraunces", Georgia, serif;
 	--font-serif: "Fraunces", Georgia, serif;
-	--font-grotesk:
-		var(--font-inconsolata, "Inconsolata"), "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+	--font-grotesk: var(--font-jetbrains-mono, "JetBrains Mono"), Menlo, Monaco, Consolas, monospace;
 }
 
 /* Ensure raw code elements remain monospace in all typography presets */
@@ -318,5 +399,5 @@ pre,
 kbd,
 samp,
 .font-code {
-	font-family: "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+	font-family: var(--font-jetbrains-mono, "JetBrains Mono"), Menlo, Monaco, Consolas, monospace;
 }

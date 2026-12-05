@@ -2,7 +2,7 @@
 
 import type * as LeafletType from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
-import { useTheme } from '@/components/theme/ThemeContext';
+import { isLightPalette, useTheme } from '@/components/theme/ThemeContext';
 
 // Kerala, India coordinates
 const KERALA_COORDS: [number, number] = [10.15, 76.5];
@@ -91,8 +91,8 @@ export function LocationMapWidget() {
 
 			mapInstanceRef.current = leafletMap;
 
-			// CartoDB tiles: dark_all for Mocha/Frappe/Macchiato, light_all for Latte
-			const initialTileUrl = paletteRef.current === 'latte' ? LIGHT_TILES : DARK_TILES;
+			// CartoDB tiles: light_all for light themes, dark_all for dark themes
+			const initialTileUrl = isLightPalette(paletteRef.current) ? LIGHT_TILES : DARK_TILES;
 			const tiles = L.tileLayer(initialTileUrl, {
 				subdomains: 'abcd',
 				maxZoom: 19,
@@ -147,7 +147,7 @@ export function LocationMapWidget() {
 	// Switch tile layer source dynamically on theme changes without re-initializing Leaflet
 	useEffect(() => {
 		if (tileLayerRef.current) {
-			const targetUrl = palette === 'latte' ? LIGHT_TILES : DARK_TILES;
+			const targetUrl = isLightPalette(palette) ? LIGHT_TILES : DARK_TILES;
 			tileLayerRef.current.setUrl(targetUrl);
 		}
 	}, [palette]);
@@ -161,7 +161,7 @@ export function LocationMapWidget() {
 	};
 
 	return (
-		<div className="border border-surface0/80 bg-mantle flex flex-col rounded-xl p-4 shadow-lg lg:col-span-1 select-none">
+		<div className="border-surface0 bg-base flex flex-col rounded-xl border p-4 shadow-lg lg:col-span-1 select-none">
 			{/* Top Header: Currently Based In 📍 */}
 			<button
 				type="button"

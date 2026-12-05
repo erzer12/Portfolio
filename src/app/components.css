@@ -109,7 +109,8 @@ select:focus {
 	transition: all 150ms ease;
 }
 
-.latte .admin-input-modern {
+.latte .admin-input-modern,
+[data-theme-mode="light"] .admin-input-modern {
 	background-color: #fff;
 	border-color: var(--color-surface1);
 	color: var(--color-text);
@@ -124,13 +125,14 @@ select:focus {
 	color: var(--color-surface2);
 }
 
-/* Select option styles in Latte & Mocha */
+/* Select option styles across light & dark themes */
 select.admin-input-modern option {
 	background-color: var(--color-base);
 	color: var(--color-text);
 }
 
-.latte select.admin-input-modern option {
+.latte select.admin-input-modern option,
+[data-theme-mode="light"] select.admin-input-modern option {
 	background-color: #fff;
 	color: var(--color-text);
 }
