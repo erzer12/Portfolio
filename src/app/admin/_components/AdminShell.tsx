@@ -5,6 +5,7 @@ import {
 	Briefcase,
 	Code2,
 	ExternalLink,
+	FileText,
 	FolderGit2,
 	GraduationCap,
 	Inbox,
@@ -21,6 +22,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { logoutAction } from '@/app/actions';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { extractGithubUsername } from '@/lib/github';
 
 import type {
 	Achievement,
@@ -35,6 +37,7 @@ import type {
 	Skill,
 	Testimonial,
 } from '@/types';
+import { AboutTab } from './AboutTab';
 import { AchievementsTab } from './AchievementsTab';
 import { CertificationsTab } from './CertificationsTab';
 import { EducationTab } from './EducationTab';
@@ -48,6 +51,7 @@ import { TestimonialsTab } from './TestimonialsTab';
 
 export const TABS = [
 	'Profile',
+	'About',
 	'Projects',
 	'Experience',
 	'Skills',
@@ -96,7 +100,10 @@ export function AdminShell({
 	const NAV_SECTIONS = [
 		{
 			group: 'Overview',
-			items: [{ id: 'Profile' as Tab, label: 'Profile & Bio', icon: User, count: null }],
+			items: [
+				{ id: 'Profile' as Tab, label: 'Profile & Bio', icon: User, count: null },
+				{ id: 'About' as Tab, label: 'About Page', icon: FileText, count: null },
+			],
 		},
 		{
 			group: 'Portfolio Content',
@@ -176,6 +183,11 @@ export function AdminShell({
 			subtitle:
 				'Edit your public identity, bio tagline, contact coordinates, and resume download link.',
 		},
+		About: {
+			title: 'About Page (/about)',
+			subtitle:
+				'Customize your About Me heading, portrait photo, multi-paragraph bio narrative, and extra photo sections.',
+		},
 		Projects: {
 			title: 'Projects & Case Studies',
 			subtitle:
@@ -215,9 +227,9 @@ export function AdminShell({
 			subtitle: 'Review feedback, peer recommendations, and manage client testimonials visibility.',
 		},
 		'Footer Links': {
-			title: 'External Navigation & Footer Links',
+			title: 'External Navigation Links',
 			subtitle:
-				'Organize categorized social networks, repositories, and documentation links in the footer dock.',
+				'Organize categorized coding, AI, and credential links shown inside the navigation drawer.',
 		},
 	};
 
@@ -399,7 +411,13 @@ export function AdminShell({
 				<main className="flex-1 p-6 sm:p-10 max-w-6xl w-full mx-auto">
 					<div className="rounded-2xl border border-surface0/80 bg-mantle/70 backdrop-blur-sm p-6 sm:p-8 shadow-xl">
 						{activeTab === 'Profile' && <ProfileTab profile={profile} />}
-						{activeTab === 'Projects' && <ProjectsTab projects={projects} />}
+						{activeTab === 'About' && <AboutTab profile={profile} />}
+						{activeTab === 'Projects' && (
+							<ProjectsTab
+								projects={projects}
+								defaultGithubUsername={extractGithubUsername(profile?.social?.github)}
+							/>
+						)}
 						{activeTab === 'Experience' && <ExperienceTab experience={experience} />}
 						{activeTab === 'Skills' && <SkillsTab skills={skills} />}
 						{activeTab === 'Education' && <EducationTab education={education} />}
