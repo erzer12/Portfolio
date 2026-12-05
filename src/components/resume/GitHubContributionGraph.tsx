@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ContributionDay, GitHubContributionsData } from '@/lib/data/github';
+import type { ContributionDay, GitHubContributionsData } from '@/lib/github';
 
 type Props = {
 	initialData?: GitHubContributionsData;
@@ -129,12 +129,16 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 			const d = new Date(day.date);
 			const month = d.getUTCMonth();
 
-			// Mark month change
-			if (month !== lastMonth && currentWeek.length === 0) {
-				months.push({ label: MONTH_NAMES[month], weekIndex: groupedWeeks.length });
-				lastMonth = month;
-			} else if (month !== lastMonth && groupedWeeks.length === 0) {
-				months.push({ label: MONTH_NAMES[month], weekIndex: 0 });
+			// Record month header without colliding on week 0 or adjacent weeks
+			if (month !== lastMonth) {
+				if (groupedWeeks.length === 0 && currentWeek.length <= 3 && months.length > 0) {
+					months[months.length - 1] = { label: MONTH_NAMES[month], weekIndex: 0 };
+				} else if (
+					months.length === 0 ||
+					groupedWeeks.length - months[months.length - 1].weekIndex >= 3
+				) {
+					months.push({ label: MONTH_NAMES[month], weekIndex: groupedWeeks.length });
+				}
 				lastMonth = month;
 			}
 
@@ -178,9 +182,9 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 	}, [weeks]);
 
 	return (
-		<div className="border border-surface0/80 bg-mantle rounded-xl p-3.5 sm:p-4 shadow-md flex flex-col justify-between h-full space-y-2.5 font-mono select-none">
+		<div className="border-surface0 bg-base rounded-xl border p-4 sm:p-5 min-h-[235px] min-w-0 shadow-lg flex flex-col justify-between h-full font-mono select-none">
 			{/* Header with Title & Stats */}
-			<div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface0/60 pb-2">
+			<div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface0 pb-2.5">
 				<div className="flex items-center gap-1.5">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -217,18 +221,18 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 			</div>
 
 			{/* Heatmap Grid Container with Horizontal Scroll */}
-			<div ref={scrollRef} className="overflow-x-auto no-scrollbar pt-0.5 pb-1">
+			<div ref={scrollRef} className="overflow-x-auto no-scrollbar py-2">
 				{weeks.length === 0 ? (
-					<div className="min-w-[590px] h-[105px] flex items-center justify-center animate-pulse">
+					<div className="w-max min-w-full h-[100px] flex items-center justify-center animate-pulse">
 						<div className="flex gap-[2px] opacity-25">
 							{Array.from({ length: 48 }).map((_, cIdx) => (
 								// biome-ignore lint/suspicious/noArrayIndexKey: skeleton columns
-								<div key={`skel-col-${cIdx}`} className="flex flex-col gap-[2px]">
+								<div key={`skel-col-${cIdx}`} className="flex flex-col gap-[2.5px] shrink-0">
 									{Array.from({ length: 7 }).map((_, rIdx) => (
 										<div
 											// biome-ignore lint/suspicious/noArrayIndexKey: skeleton cells
 											key={`skel-cell-${cIdx}-${rIdx}`}
-											className="w-[9.5px] h-[9.5px] rounded-[1.5px] bg-surface1"
+											className="w-[9px] h-[10px] rounded-[1.5px] bg-surface1"
 										/>
 									))}
 								</div>
@@ -236,9 +240,9 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 						</div>
 					</div>
 				) : (
-					<div className="min-w-[590px] max-w-full">
+					<div className="w-max min-w-full">
 						{/* Month labels header row */}
-						<div className="flex text-[9px] text-subtext1 mb-1 pl-6">
+						<div className="flex gap-[2px] text-[9px] text-subtext1 mb-1.5 pl-6">
 							{weeks.map((_, idx) => {
 								const month = monthHeaders.find((m) => m.weekIndex === idx);
 								return (
@@ -247,7 +251,7 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 											// biome-ignore lint/suspicious/noArrayIndexKey: fixed week columns
 											idx
 										}`}
-										className="w-[11.5px] mr-[2px] text-left overflow-visible whitespace-nowrap"
+										className="w-[9px] shrink-0 text-left overflow-visible whitespace-nowrap"
 									>
 										{month ? month.label : ''}
 									</div>
@@ -258,14 +262,14 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 						{/* Day Labels + Grid Columns */}
 						<div className="flex items-start gap-1">
 							{/* Weekday indicators (Mon, Wed, Fri) */}
-							<div className="flex flex-col gap-[2px] text-[8px] text-subtext1 w-5 pr-0.5 select-none">
-								<span className="h-[9.5px] leading-[9.5px]" />
-								<span className="h-[9.5px] leading-[9.5px]">Mon</span>
-								<span className="h-[9.5px] leading-[9.5px]" />
-								<span className="h-[9.5px] leading-[9.5px]">Wed</span>
-								<span className="h-[9.5px] leading-[9.5px]" />
-								<span className="h-[9.5px] leading-[9.5px]">Fri</span>
-								<span className="h-[9.5px] leading-[9.5px]" />
+							<div className="flex flex-col gap-[2.5px] text-[8px] text-subtext1 w-5 pr-0.5 select-none shrink-0">
+								<span className="h-[10px] leading-[10px]" />
+								<span className="h-[10px] leading-[10px]">Mon</span>
+								<span className="h-[10px] leading-[10px]" />
+								<span className="h-[10px] leading-[10px]">Wed</span>
+								<span className="h-[10px] leading-[10px]" />
+								<span className="h-[10px] leading-[10px]">Fri</span>
+								<span className="h-[10px] leading-[10px]" />
 							</div>
 
 							{/* 52-Week Columns */}
@@ -276,7 +280,7 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 											// biome-ignore lint/suspicious/noArrayIndexKey: fixed week columns
 											wIdx
 										}`}
-										className="flex flex-col gap-[2px]"
+										className="flex flex-col gap-[2.5px] shrink-0"
 									>
 										{week.map((day, dIdx) => {
 											if (!day) {
@@ -286,7 +290,7 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 															// biome-ignore lint/suspicious/noArrayIndexKey: fixed grid cell
 															dIdx
 														}`}
-														className="w-[9.5px] h-[9.5px] rounded-[1.5px] opacity-0"
+														className="w-[9px] h-[10px] rounded-[1.5px] opacity-0"
 													/>
 												);
 											}
@@ -309,7 +313,7 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 														});
 													}}
 													onMouseLeave={() => setHoveredDay(null)}
-													className="w-[9.5px] h-[9.5px] rounded-[1.5px] transition-transform duration-150 hover:scale-125 hover:ring-1 hover:ring-accent cursor-pointer border-none p-0"
+													className="w-[9px] h-[10px] rounded-[1.5px] transition-transform duration-150 hover:scale-125 hover:ring-1 hover:ring-accent cursor-pointer border-none p-0"
 													style={{ backgroundColor: color }}
 												/>
 											);
@@ -325,7 +329,7 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 			{/* Floating Tooltip */}
 			{hoveredDay && (
 				<div
-					className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full mb-2 px-2.5 py-1 rounded bg-surface1 text-text border border-surface2 text-[11px] font-mono shadow-xl whitespace-nowrap"
+					className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full mb-2 px-2.5 py-1 rounded bg-base text-text border border-surface0 text-[11px] font-mono shadow-xl whitespace-nowrap"
 					style={{
 						left: hoveredDay.x,
 						top: hoveredDay.y - 6,
@@ -340,7 +344,7 @@ export function GitHubContributionGraph({ initialData, username = 'erzer12' }: P
 			)}
 
 			{/* Bottom Bar: Compact Stats & Legend */}
-			<div className="pt-2 border-t border-surface0/60 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-subtext1">
+			<div className="pt-2.5 border-t border-surface0 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-subtext1">
 				<div className="flex items-center gap-3">
 					<span>
 						Current Streak:{' '}

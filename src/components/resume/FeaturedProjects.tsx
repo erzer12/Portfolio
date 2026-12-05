@@ -15,7 +15,7 @@ export function FeaturedProjects({ items, viewAllHref = '/projects' }: FeaturedP
 	return (
 		<section id="projects" className="space-y-4 pt-3 pb-1" aria-label="Featured Projects">
 			{/* Section Header */}
-			<div className="flex items-center justify-between border-b border-surface0/60 pb-2.5">
+			<div className="flex items-center justify-between border-b border-surface0 pb-2.5">
 				<h2 className="flex items-center gap-2 text-lg sm:text-xl font-bold text-text">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -62,12 +62,12 @@ export function FeaturedProjects({ items, viewAllHref = '/projects' }: FeaturedP
 			{/* Responsive 2-Card Grid */}
 			<div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
 				{featuredItems.map((item, idx) => (
-					<ProjectCard key={item.id} project={item} index={idx + 1} />
+					<ProjectCard key={item.id} project={item} index={idx + 1} showPreview={false} />
 				))}
 			</div>
 
 			{items.length === 0 && (
-				<div className="rounded-xl border border-surface0 bg-mantle p-8 text-center text-subtext0 font-mono text-sm">
+				<div className="rounded-xl border border-surface0 bg-base p-8 text-center text-subtext0 font-mono text-sm shadow-lg">
 					No featured projects available right now. Mark projects as featured in the CMS dashboard.
 				</div>
 			)}

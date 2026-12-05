@@ -358,7 +358,30 @@ export function ExperienceTab({ experience }: Props) {
 								className="admin-input-modern"
 							/>
 						</Field>
+
+						<Field id="recommendation_url" label="Recommendation Letter URL">
+							<input
+								id="recommendation_url"
+								name="recommendation_url"
+								value={editing.recommendation_url ?? ''}
+								onChange={handleChange}
+								placeholder="https://..."
+								className="admin-input-modern"
+							/>
+						</Field>
 					</div>
+
+					<Field id="description" label="Summary Description (Optional)">
+						<textarea
+							id="description"
+							name="description"
+							value={editing.description ?? ''}
+							onChange={handleChange}
+							rows={2}
+							placeholder="Short overview of your role and impact..."
+							className="admin-input-modern leading-relaxed"
+						/>
+					</Field>
 
 					<Field id="bullets" label="Key Achievements & Responsibilities (One per line)">
 						<textarea

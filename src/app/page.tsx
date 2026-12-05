@@ -5,20 +5,22 @@ import { DashboardWidgets } from '@/components/resume/DashboardWidgets';
 import { FeaturedProjects } from '@/components/resume/FeaturedProjects';
 import { Header } from '@/components/resume/Header';
 import { getFooterLinks } from '@/lib/data/footer';
-import { getLatestPortfolioCommitSha } from '@/lib/data/git';
-import { getRecentCommits } from '@/lib/data/github';
 import { getProfile } from '@/lib/data/profile';
 import { getFeaturedProjects } from '@/lib/data/projects';
+import { extractGithubUsername, getLatestPortfolioCommitSha, getRecentCommits } from '@/lib/github';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-	const githubUsername = 'erzer12';
-	const [profile, featuredProjects, footerLinks, lastCommitSha, recentCommits] = await Promise.all([
+	const [profile, featuredProjects, footerLinks] = await Promise.all([
 		getProfile(),
 		getFeaturedProjects(),
 		getFooterLinks(),
-		getLatestPortfolioCommitSha(),
+	]);
+
+	const githubUsername = extractGithubUsername(profile?.social?.github);
+	const [lastCommitSha, recentCommits] = await Promise.all([
+		getLatestPortfolioCommitSha(githubUsername),
 		getRecentCommits(githubUsername),
 	]);
 
@@ -30,6 +32,7 @@ export default async function Home() {
 				github={profile?.social?.github ?? 'https://github.com/erzer12'}
 				resume={profile?.resume}
 				linkedin={profile?.social?.linkedin ?? 'https://www.linkedin.com/in/harshilp1/'}
+				externalLinks={footerLinks}
 			/>
 
 			<main className="flex-1 mx-auto w-full max-w-7xl px-6 sm:px-8 md:px-12 lg:px-16 py-6 sm:py-10 space-y-10 pb-20">
@@ -45,8 +48,6 @@ export default async function Home() {
 						github={profile?.social?.github ?? 'https://github.com/erzer12'}
 						linkedin={profile?.social?.linkedin ?? 'https://www.linkedin.com/in/harshilp1/'}
 						resume={profile?.resume}
-						image={profile?.image}
-						customAscii={profile?.social?.ascii_art}
 					/>
 				</section>
 
@@ -60,20 +61,12 @@ export default async function Home() {
 
 				{/* §4 Highlights Dashboard (Interactive Bento Widgets ending with Recent Engineering Activity) */}
 				<section id="dashboard">
-					<DashboardWidgets
-						username={
-							profile?.social?.github
-								? profile.social.github.split('/').filter(Boolean).pop() || githubUsername
-								: githubUsername
-						}
-						initialCommits={recentCommits}
-					/>
+					<DashboardWidgets username={githubUsername} initialCommits={recentCommits} />
 				</section>
 			</main>
 
 			{/* §5 Sticky Docked Developer Footer */}
 			<MinimalFooter
-				links={footerLinks}
 				lastCommitSha={lastCommitSha}
 				email={profile?.email}
 				github={profile?.social?.github}

@@ -25,16 +25,16 @@ import {
 } from '@/lib/data/messages';
 import { getProfile, saveProfile } from '@/lib/data/profile';
 import { deleteProject, saveProject, updateProjectsOrder } from '@/lib/data/projects';
-
 import { saveSiteSettings } from '@/lib/data/settings';
 import { deleteSkill, saveSkill, updateSkillsOrder } from '@/lib/data/skills';
 import {
 	approveTestimonial,
 	deleteTestimonial,
-	submitTestimonial,
 	updateTestimonialsOrder,
 } from '@/lib/data/testimonials';
+import { extractGithubUsername, fetchGithubReadme, parseGithubRepoUrl } from '@/lib/github';
 import type {
+	AboutContent,
 	Achievement,
 	Certification,
 	Education,
@@ -43,7 +43,6 @@ import type {
 	Profile,
 	Project,
 	Skill,
-	Testimonial,
 } from '@/types';
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
@@ -75,8 +74,34 @@ export async function logoutAction() {
 
 export async function saveProfileAction(data: Partial<Profile>) {
 	await requireAdminAuth();
+	if (data.social) {
+		const current = await getProfile();
+		data = {
+			...data,
+			social: {
+				...(current?.social ?? {}),
+				...data.social,
+			},
+		};
+	}
 	await saveProfile(data);
 	revalidatePath('/');
+	revalidatePath('/about');
+	revalidatePath('/socials');
+	revalidatePath('/admin');
+}
+
+export async function saveAboutAction(about: AboutContent) {
+	await requireAdminAuth();
+	const current = await getProfile();
+	await saveProfile({
+		social: {
+			...(current?.social ?? {}),
+			about,
+		},
+	});
+	revalidatePath('/');
+	revalidatePath('/about');
 	revalidatePath('/admin');
 }
 
@@ -117,6 +142,7 @@ export async function saveSkillAction(data: Partial<Skill>) {
 	await requireAdminAuth();
 	await saveSkill(data);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -124,6 +150,7 @@ export async function deleteSkillAction(id: string) {
 	await requireAdminAuth();
 	await deleteSkill(id);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -131,6 +158,7 @@ export async function updateSkillsOrderAction(updates: { id: string; order: numb
 	await requireAdminAuth();
 	await updateSkillsOrder(updates);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -140,6 +168,7 @@ export async function saveExperienceAction(data: Partial<Experience>) {
 	await requireAdminAuth();
 	await saveExperience(data);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -147,6 +176,7 @@ export async function deleteExperienceAction(id: string) {
 	await requireAdminAuth();
 	await deleteExperience(id);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -154,6 +184,7 @@ export async function updateExperienceOrderAction(updates: { id: string; order: 
 	await requireAdminAuth();
 	await updateExperienceOrder(updates);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -163,6 +194,7 @@ export async function saveEducationAction(data: Partial<Education>) {
 	await requireAdminAuth();
 	await saveEducation(data);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -170,6 +202,7 @@ export async function deleteEducationAction(id: string) {
 	await requireAdminAuth();
 	await deleteEducation(id);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -177,6 +210,7 @@ export async function updateEducationOrderAction(updates: { id: string; order: n
 	await requireAdminAuth();
 	await updateEducationOrder(updates);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -186,6 +220,7 @@ export async function saveCertificationAction(data: Partial<Certification>) {
 	await requireAdminAuth();
 	await saveCertification(data);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -193,6 +228,7 @@ export async function deleteCertificationAction(id: string) {
 	await requireAdminAuth();
 	await deleteCertification(id);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -200,6 +236,7 @@ export async function updateCertificationsOrderAction(updates: { id: string; ord
 	await requireAdminAuth();
 	await updateCertificationsOrder(updates);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -223,14 +260,6 @@ export async function updateTestimonialsOrderAction(updates: { id: string; order
 	await requireAdminAuth();
 	await updateTestimonialsOrder(updates);
 	revalidatePath('/');
-	revalidatePath('/admin');
-}
-
-// Public — no auth required
-export async function submitTestimonialAction(
-	data: Pick<Testimonial, 'name' | 'role' | 'message' | 'rating'>,
-) {
-	await submitTestimonial(data);
 	revalidatePath('/admin');
 }
 
@@ -269,21 +298,24 @@ export async function saveSiteSettingsAction(settings: { show_testimonials: bool
 export async function saveFooterLinkAction(data: Partial<FooterLink>) {
 	await requireAdminAuth();
 	await saveFooterLink(data);
-	revalidatePath('/');
+	revalidatePath('/', 'layout');
+	revalidatePath('/socials');
 	revalidatePath('/admin');
 }
 
 export async function deleteFooterLinkAction(id: string) {
 	await requireAdminAuth();
 	await deleteFooterLink(id);
-	revalidatePath('/');
+	revalidatePath('/', 'layout');
+	revalidatePath('/socials');
 	revalidatePath('/admin');
 }
 
 export async function updateFooterLinksOrderAction(updates: { id: string; order: number }[]) {
 	await requireAdminAuth();
 	await updateFooterLinksOrder(updates);
-	revalidatePath('/');
+	revalidatePath('/', 'layout');
+	revalidatePath('/socials');
 	revalidatePath('/admin');
 }
 
@@ -293,6 +325,7 @@ export async function saveAchievementAction(data: Partial<Achievement>) {
 	await requireAdminAuth();
 	await saveAchievement(data);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -300,6 +333,7 @@ export async function deleteAchievementAction(id: string) {
 	await requireAdminAuth();
 	await deleteAchievement(id);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -307,6 +341,7 @@ export async function updateAchievementsOrderAction(updates: { id: string; order
 	await requireAdminAuth();
 	await updateAchievementsOrder(updates);
 	revalidatePath('/');
+	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -356,26 +391,41 @@ export async function uploadMediaAction(formData: FormData) {
 export async function fetchGithubRepoAction(url: string) {
 	await requireAdminAuth();
 	try {
-		const match = url.match(/github\.com\/([^/]+)\/([^/]+)/);
-		if (!match) throw new Error('Invalid GitHub URL');
-		const [, owner, repo] = match;
+		const parsed = parseGithubRepoUrl(url);
+		if (!parsed) throw new Error('Invalid GitHub URL');
+		const { owner, repo } = parsed;
 
 		const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
 		if (!res.ok) throw new Error('Failed to fetch repo');
 
 		const data = await res.json();
+		let readme = '';
+		try {
+			readme = await fetchGithubReadme(owner, repo, data.default_branch || 'main');
+		} catch {
+			// README is optional; ignore if repo has no README.md
+		}
+
 		return {
 			title: data.name,
 			description: data.description || '',
 			tags: data.topics || [],
 			language: data.language,
+			live: data.homepage || '',
 			github: url,
+			readme,
 		};
-		// Fixed: Catch clause variable cannot have explicit type annotation
 	} catch (error) {
 		const message = error instanceof Error ? error.message : 'Unknown repository fetch error';
 		throw new Error(message);
 	}
+}
+
+export async function fetchGithubReadmeAction(url: string): Promise<string> {
+	await requireAdminAuth();
+	const parsed = parseGithubRepoUrl(url);
+	if (!parsed) throw new Error('Enter a valid GitHub repository URL first.');
+	return fetchGithubReadme(parsed.owner, parsed.repo);
 }
 
 export type GithubRepoSummary = {
@@ -410,13 +460,8 @@ export async function fetchUserGithubReposAction(username?: string): Promise<Git
 		let user = username?.trim();
 		if (!user) {
 			const profile = await getProfile();
-			const githubUrl = profile?.social?.github;
-			if (githubUrl) {
-				const match = githubUrl.match(/github\.com\/([^/]+)/);
-				if (match) user = match[1];
-			}
+			user = extractGithubUsername(profile?.social?.github);
 		}
-		if (!user) user = 'erzer12';
 
 		const res = await fetch(
 			`https://api.github.com/users/${encodeURIComponent(user)}/repos?sort=updated&per_page=100`,

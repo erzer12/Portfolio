@@ -11,6 +11,25 @@ export type Affiliation = {
 	date_range?: string;
 };
 
+export type AboutGalleryImage = {
+	url: string;
+	alt: string;
+};
+
+export type AboutSection = {
+	id: string;
+	title: string;
+	content?: string;
+	images?: AboutGalleryImage[];
+};
+
+export type AboutContent = {
+	heading?: string;
+	avatar_url?: string;
+	bio_markdown?: string;
+	sections?: AboutSection[];
+};
+
 export type Profile = {
 	id: string;
 	name: string;
@@ -27,11 +46,13 @@ export type Profile = {
 		twitter?: string;
 		x?: string;
 		instagram?: string;
+		socials_subtitle?: string;
 		imageMeta?: { x?: number; y?: number; scale?: number };
 		imageCrop?: { left: number; top: number; size: number };
 		avatar_mode?: 'ascii' | 'photo';
 		ascii_art?: string;
 		affiliations?: Affiliation[];
+		about?: AboutContent;
 	};
 };
 

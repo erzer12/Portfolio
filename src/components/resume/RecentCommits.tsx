@@ -7,7 +7,7 @@ import {
 	FALLBACK_LANGUAGES,
 	getLanguageStats,
 	type Language,
-} from '@/lib/data/github';
+} from '@/lib/github';
 
 type Props = {
 	username?: string;
@@ -40,10 +40,10 @@ export function RecentCommits({ username = 'erzer12', initialCommits }: Props) {
 	}, [username]);
 
 	return (
-		<div className="border border-surface0/80 bg-mantle rounded-xl p-3.5 sm:p-4 shadow-md flex flex-col justify-between h-full font-mono select-none">
+		<div className="border-surface0 bg-base rounded-xl border p-4 sm:p-5 min-h-[235px] min-w-0 shadow-lg flex flex-col justify-between h-full font-mono select-none">
 			{/* Compact Header */}
 			<div>
-				<div className="flex items-center justify-between border-b border-surface0/60 pb-2 mb-2">
+				<div className="flex items-center justify-between border-b border-surface0 pb-2.5 mb-2.5">
 					<div className="flex items-center gap-1.5">
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
@@ -77,14 +77,14 @@ export function RecentCommits({ username = 'erzer12', initialCommits }: Props) {
 				</div>
 
 				{/* Compact Commits Feed */}
-				<div className="flex flex-col gap-1">
+				<div className="flex flex-col gap-1.5">
 					{commits.slice(0, 3).map((commit, idx) => (
 						<a
 							key={`${commit.repo}-${commit.sha || idx}`}
 							href={commit.url || `https://github.com/${username}/${commit.repo}`}
 							target="_blank"
 							rel="noopener noreferrer"
-							className="group flex items-center justify-between gap-2.5 py-1 px-1.5 rounded-md hover:bg-surface0/50 transition-colors"
+							className="group flex items-center justify-between gap-2.5 py-1.5 px-2 rounded-md hover:bg-surface0/50 transition-colors"
 						>
 							<div className="flex items-center gap-2 min-w-0">
 								<span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0 group-hover:scale-125 transition-transform" />
@@ -107,7 +107,7 @@ export function RecentCommits({ username = 'erzer12', initialCommits }: Props) {
 			</div>
 
 			{/* Integrated Compact Languages Bar */}
-			<div className="pt-2.5 border-t border-surface0/60 mt-2.5 space-y-1.5">
+			<div className="pt-3 border-t border-surface0 mt-3 space-y-1.5">
 				<div className="flex items-center justify-between text-[10px] font-mono">
 					<span className="text-subtext1">Top Languages</span>
 					{hoveredLang ? (

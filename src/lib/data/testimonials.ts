@@ -1,17 +1,5 @@
-import { supabase } from '@/lib/supabase/client';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import type { Testimonial } from '@/types';
-
-export async function getApprovedTestimonials(): Promise<Testimonial[]> {
-	const { data, error } = await supabase
-		.from('testimonials')
-		.select('*')
-		.eq('approved', true)
-		.order('order', { ascending: true })
-		.order('created_at', { ascending: false });
-	if (error) return [];
-	return data as Testimonial[];
-}
 
 export async function getAllTestimonials(): Promise<Testimonial[]> {
 	const { data, error } = await supabaseAdmin
@@ -22,16 +10,6 @@ export async function getAllTestimonials(): Promise<Testimonial[]> {
 		.order('created_at', { ascending: false });
 	if (error) return [];
 	return data as Testimonial[];
-}
-
-export async function submitTestimonial(
-	testimonial: Pick<Testimonial, 'name' | 'role' | 'message' | 'rating'>,
-) {
-	const { error } = await supabase.from('testimonials').insert({
-		...testimonial,
-		approved: false,
-	});
-	if (error) throw error;
 }
 
 export async function approveTestimonial(id: string) {
