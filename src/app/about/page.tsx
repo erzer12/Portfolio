@@ -9,6 +9,7 @@ import { MinimalNav } from '@/components/layout/Navigation';
 import { resolveAboutContent } from '@/lib/about';
 import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { extractGithubUsername, getLatestPortfolioCommitSha } from '@/lib/github';
 import { ensureExternalUrl } from '@/lib/utils';
 
@@ -38,12 +39,10 @@ function makeSectionId(title: string): string {
 export default async function AboutPage() {
 	const [profile, footerLinks] = await Promise.all([getProfile(), getFooterLinks()]);
 
-	const name = profile?.name?.trim() || 'Harshil P';
-	const email = profile?.email?.trim() || 'harshilp1234@gmail.com';
-	const github = ensureExternalUrl(profile?.social?.github || 'https://github.com/erzer12');
-	const linkedin = ensureExternalUrl(
-		profile?.social?.linkedin || 'https://www.linkedin.com/in/harshilp1/',
-	);
+	const name = profile?.name?.trim() || DEFAULT_PROFILE.name;
+	const email = profile?.email?.trim() || DEFAULT_PROFILE.email;
+	const github = ensureExternalUrl(profile?.social?.github || DEFAULT_PROFILE.github);
+	const linkedin = ensureExternalUrl(profile?.social?.linkedin || DEFAULT_PROFILE.linkedin);
 	const githubUsername = extractGithubUsername(github);
 	const lastCommitSha = await getLatestPortfolioCommitSha(githubUsername);
 
@@ -59,7 +58,6 @@ export default async function AboutPage() {
 	return (
 		<div className="min-h-screen flex flex-col bg-base text-text selection:bg-surface1 selection:text-accent font-mono transition-colors">
 			<MinimalNav
-				name={name}
 				email={email}
 				github={github}
 				resume={profile?.resume}

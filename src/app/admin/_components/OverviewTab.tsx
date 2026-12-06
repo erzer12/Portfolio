@@ -8,25 +8,15 @@ import {
 	FolderGit2,
 	Inbox,
 	Link2,
-	MessageSquare,
+	Share2,
 	Sparkles,
 	UserCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 import { resolveAboutContent } from '@/lib/about';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { resolveSocialLinks } from '@/lib/socials';
-import type {
-	Achievement,
-	Certification,
-	ContactMessage,
-	Education,
-	Experience,
-	FooterLink,
-	Profile,
-	Project,
-	Skill,
-	Testimonial,
-} from '@/types';
+import type { ContactMessage, Experience, FooterLink, Profile, Project, Skill } from '@/types';
 import { AdminCard } from './shared/AdminPrimitives';
 
 type OverviewProps = {
@@ -34,10 +24,6 @@ type OverviewProps = {
 	projects: Project[];
 	experience: Experience[];
 	skills: Skill[];
-	education: Education[];
-	certifications: Certification[];
-	achievements: Achievement[];
-	testimonials: Testimonial[];
 	footerLinks: FooterLink[];
 	messages: ContactMessage[];
 	onNavigateTab: (tab: string) => void;
@@ -48,49 +34,42 @@ export function OverviewTab({
 	projects,
 	experience,
 	skills,
-	education,
-	certifications,
-	achievements,
-	testimonials,
 	footerLinks,
 	messages,
 	onNavigateTab,
 }: OverviewProps) {
 	const featuredProjects = projects.filter((p) => p.featured);
 	const homeSlots = featuredProjects.slice(0, 2);
-	const caseStudiesCount = projects.filter((p) => Boolean(p.long_description?.trim())).length;
+	const docsCount = projects.filter((p) => Boolean(p.long_description?.trim())).length;
 	const unreadCount = messages.filter((m) => !m.read).length;
-	const pendingTestimonials = testimonials.filter((t) => !t.approved).length;
 	const socialCount = resolveSocialLinks(profile, footerLinks).length;
 	const about = resolveAboutContent(profile);
 
-	const statusText = profile?.social?.availability_status?.trim() || 'Open to opportunities';
+	const statusText =
+		profile?.social?.availability_status?.trim() || DEFAULT_PROFILE.availabilityStatus;
 
 	const stats = [
 		{
-			label: 'Projects & Case Studies',
+			label: 'Projects & Docs',
 			value: `${projects.length}`,
-			sub: `${homeSlots.length}/2 Home slots • ${caseStudiesCount} rich writeups`,
+			sub: `${homeSlots.length}/2 Home slots • ${docsCount} custom docs`,
 			icon: FolderGit2,
 			tab: 'Projects',
 		},
 		{
-			label: 'Career & Credentials',
-			value: `${experience.length + achievements.length + education.length}`,
-			sub: `${certifications.length} certs • ${skills.length} skill groups`,
+			label: 'Experience & Skills',
+			value: `${experience.length}`,
+			sub: `${experience.length} roles • ${skills.length} skill groups`,
 			icon: Briefcase,
 			tab: 'Career',
 		},
 		{
-			label: 'Inbox & Testimonials',
+			label: 'Contact Inbox',
 			value: `${messages.length}`,
-			sub:
-				unreadCount > 0 || pendingTestimonials > 0
-					? `${unreadCount} unread • ${pendingTestimonials} pending reviews`
-					: `${testimonials.length} endorsements active`,
+			sub: unreadCount > 0 ? `${unreadCount} unread message(s)` : 'All messages read',
 			icon: Inbox,
-			tab: unreadCount > 0 ? 'Messages' : 'Testimonials',
-			highlight: unreadCount > 0 || pendingTestimonials > 0,
+			tab: 'Messages',
+			highlight: unreadCount > 0,
 		},
 		{
 			label: 'Social & Drawer Links',
@@ -105,7 +84,7 @@ export function OverviewTab({
 		{
 			route: '/',
 			name: 'Homepage Showcase',
-			sources: `Hero (${profile?.name || 'Harshil P'}), ${profile?.social?.affiliations?.length ?? 3} Affiliations, Top 2 Featured Projects`,
+			sources: `Hero (${profile?.name || DEFAULT_PROFILE.name}), ${profile?.social?.affiliations?.length ?? 1} Affiliations, Top 2 Featured Projects`,
 			tab: 'Profile',
 			tabLabel: 'Edit Hero & Identity',
 		},
@@ -125,21 +104,21 @@ export function OverviewTab({
 		},
 		{
 			route: '/experience',
-			name: 'Experience Timeline & Credentials',
-			sources: `${experience.length} experience roles, ${certifications.length} certs, ${skills.length} skill groups`,
+			name: 'Experience Timeline & Skills',
+			sources: `${experience.length} experience roles • ${skills.length} skill groups`,
 			tab: 'Career',
-			tabLabel: 'Open Career Studio',
+			tabLabel: 'Manage Experience & Skills',
 		},
 		{
 			route: '/socials',
 			name: 'Socials Hub & Nav Drawer Links',
-			sources: `${socialCount} live platform cards synced from Profile + CMS links`,
+			sources: `${socialCount} live platform cards synced from Socials & CMS links`,
 			tab: 'Socials',
 			tabLabel: 'Manage Socials',
 		},
 		{
 			route: '/contact',
-			name: 'Contact & Testimonials',
+			name: 'Contact & Availability',
 			sources: `${unreadCount} unread message(s) • Availability: "${statusText}"`,
 			tab: 'Messages',
 			tabLabel: 'Open Inbox',
@@ -178,7 +157,7 @@ export function OverviewTab({
 				})}
 			</div>
 
-			{/* Active Hero & Homepage Featured Slots Strip */}
+			{/* Active Hero & Quick Actions */}
 			<div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 				<AdminCard className="space-y-4">
 					<div className="flex items-center justify-between border-b border-surface0 pb-3">
@@ -201,7 +180,7 @@ export function OverviewTab({
 					<div className="space-y-2.5 text-xs">
 						<div className="flex items-center justify-between gap-2">
 							<span className="text-subtext0">Display Name</span>
-							<span className="text-text font-bold">{profile?.name || 'Harshil P'}</span>
+							<span className="text-text font-bold">{profile?.name || DEFAULT_PROFILE.name}</span>
 						</div>
 						<div className="flex items-center justify-between gap-2">
 							<span className="text-subtext0">Availability Beacon</span>
@@ -212,7 +191,7 @@ export function OverviewTab({
 						</div>
 						<div className="flex items-center justify-between gap-2">
 							<span className="text-subtext0">Homepage Project Slots</span>
-							<span className="text-text">
+							<span className="text-text truncate max-w-[260px]">
 								{homeSlots.length > 0
 									? homeSlots.map((p) => p.title).join(', ')
 									: 'No featured projects selected'}
@@ -258,11 +237,11 @@ export function OverviewTab({
 						</button>
 						<button
 							type="button"
-							onClick={() => onNavigateTab('Testimonials')}
+							onClick={() => onNavigateTab('Socials')}
 							className="cursor-pointer rounded-lg border border-surface0 bg-mantle hover:border-accent hover:text-accent p-3 text-left transition-colors flex items-center gap-2"
 						>
-							<MessageSquare className="w-4 h-4 text-accent shrink-0" />
-							<span>Reviews ({pendingTestimonials} pending)</span>
+							<Share2 className="w-4 h-4 text-accent shrink-0" />
+							<span>Socials &amp; Links</span>
 						</button>
 					</div>
 				</AdminCard>

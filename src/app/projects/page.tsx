@@ -5,6 +5,7 @@ import { ProjectsGallery } from '@/components/projects/ProjectsGallery';
 import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
 import { getProjects } from '@/lib/data/projects';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,11 +25,10 @@ export default async function ProjectsPage() {
 	return (
 		<div className="min-h-screen flex flex-col bg-base text-text selection:bg-surface1 selection:text-accent font-mono transition-colors">
 			<MinimalNav
-				name={profile?.name ?? 'harshil'}
-				email={profile?.email ?? 'harshilp1234@gmail.com'}
-				github={profile?.social?.github ?? 'https://github.com/erzer12'}
+				email={profile?.email ?? DEFAULT_PROFILE.email}
+				github={profile?.social?.github ?? DEFAULT_PROFILE.github}
 				resume={profile?.resume}
-				linkedin={profile?.social?.linkedin ?? 'https://www.linkedin.com/in/harshilp1/'}
+				linkedin={profile?.social?.linkedin ?? DEFAULT_PROFILE.linkedin}
 				externalLinks={footerLinks}
 			/>
 

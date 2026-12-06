@@ -6,6 +6,7 @@ import { MinimalNav } from '@/components/layout/Navigation';
 import { ContactForm } from '@/components/resume/ContactForm';
 import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { ensureExternalUrl } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
@@ -19,11 +20,9 @@ export const metadata: Metadata = {
 export default async function ContactPage() {
 	const [profile, footerLinks] = await Promise.all([getProfile(), getFooterLinks()]);
 
-	const email = profile?.email || 'harshilp1234@gmail.com';
-	const github = ensureExternalUrl(profile?.social?.github || 'https://github.com/erzer12');
-	const linkedin = ensureExternalUrl(
-		profile?.social?.linkedin || 'https://www.linkedin.com/in/harshilp1/',
-	);
+	const email = profile?.email || DEFAULT_PROFILE.email;
+	const github = ensureExternalUrl(profile?.social?.github || DEFAULT_PROFILE.github);
+	const linkedin = ensureExternalUrl(profile?.social?.linkedin || DEFAULT_PROFILE.linkedin);
 	const githubLabel = github.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 	const linkedinLabel = linkedin
 		.replace(/^https?:\/\/(www\.)?linkedin\.com\/in\//i, 'in/')
@@ -32,7 +31,6 @@ export default async function ContactPage() {
 	return (
 		<div className="min-h-screen flex flex-col bg-base text-text selection:bg-surface1 selection:text-accent font-mono transition-colors">
 			<MinimalNav
-				name={profile?.name ?? 'harshil'}
 				email={email}
 				github={github}
 				resume={profile?.resume}
@@ -76,12 +74,12 @@ export default async function ContactPage() {
 									<div className="flex items-center gap-2 text-xs font-mono text-green font-semibold">
 										<span className="w-2 h-2 rounded-full bg-green inline-block animate-pulse" />
 										<span>
-											{profile?.social?.availability_status?.trim() || 'Open to Opportunities'}
+											{profile?.social?.availability_status?.trim() ||
+												DEFAULT_PROFILE.availabilityStatus}
 										</span>
 									</div>
 									<p className="text-xs sm:text-[13px] font-sans text-subtext0 leading-relaxed">
-										{profile?.social?.availability_note?.trim() ||
-											'Currently open to software engineering internships, applied ML research roles, and open-source collaborations. I enjoy tackling hard problems in client-side inference, scalable web systems, and data pipelines.'}
+										{profile?.social?.availability_note?.trim() || DEFAULT_PROFILE.availabilityNote}
 									</p>
 								</div>
 

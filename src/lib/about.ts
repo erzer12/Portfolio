@@ -1,3 +1,4 @@
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { extractGithubUsername } from '@/lib/github';
 import type { AboutContent, Profile } from '@/types';
 
@@ -7,10 +8,10 @@ import type { AboutContent, Profile } from '@/types';
  */
 export function resolveAboutContent(profile: Profile | null): Required<AboutContent> {
 	const raw = profile?.social?.about;
-	const name = profile?.name?.trim() || 'Harshil P';
-	const location = profile?.location?.trim() || 'Kerala, India';
-	const tagline = profile?.tagline?.trim() || 'CS Student & Builder';
-	const githubUrl = profile?.social?.github?.trim() || 'https://github.com/erzer12';
+	const name = profile?.name?.trim() || DEFAULT_PROFILE.name;
+	const location = profile?.location?.trim() || DEFAULT_PROFILE.location;
+	const tagline = profile?.tagline?.trim() || DEFAULT_PROFILE.tagline;
+	const githubUrl = profile?.social?.github?.trim() || DEFAULT_PROFILE.github;
 	const githubHandle = extractGithubUsername(githubUrl);
 
 	const defaultBio = [
@@ -22,7 +23,7 @@ export function resolveAboutContent(profile: Profile | null): Required<AboutCont
 
 	return {
 		heading: raw?.heading?.trim() || 'About Me',
-		avatar_url: raw?.avatar_url?.trim() || profile?.image?.trim() || '',
+		avatar_url: raw?.avatar_url?.trim() || '',
 		bio_markdown: raw?.bio_markdown?.trim() || defaultBio,
 		sections: Array.isArray(raw?.sections) ? raw.sections : [],
 	};

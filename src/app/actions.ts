@@ -5,17 +5,6 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Resend } from 'resend';
 import { getExpectedAdminToken, requireAdminAuth } from '@/lib/auth';
-import {
-	deleteAchievement,
-	saveAchievement,
-	updateAchievementsOrder,
-} from '@/lib/data/achievements';
-import {
-	deleteCertification,
-	saveCertification,
-	updateCertificationsOrder,
-} from '@/lib/data/certifications';
-import { deleteEducation, saveEducation, updateEducationOrder } from '@/lib/data/education';
 import { deleteExperience, saveExperience, updateExperienceOrder } from '@/lib/data/experience';
 import { deleteFooterLink, saveFooterLink, updateFooterLinksOrder } from '@/lib/data/footer';
 import {
@@ -25,25 +14,15 @@ import {
 } from '@/lib/data/messages';
 import { getProfile, saveProfile } from '@/lib/data/profile';
 import { deleteProject, saveProject, updateProjectsOrder } from '@/lib/data/projects';
-import { saveSiteSettings } from '@/lib/data/settings';
 import { deleteSkill, saveSkill, updateSkillsOrder } from '@/lib/data/skills';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import {
-	approveTestimonial,
-	deleteTestimonial,
-	updateTestimonialsOrder,
-} from '@/lib/data/testimonials';
-import { extractGithubUsername, fetchGithubReadme, parseGithubRepoUrl } from '@/lib/github';
-import type {
-	AboutContent,
-	Achievement,
-	Certification,
-	Education,
-	Experience,
-	FooterLink,
-	Profile,
-	Project,
-	Skill,
-} from '@/types';
+	extractGithubUsername,
+	fetchGithubReadme,
+	fetchGithubRepoMetadata,
+	parseGithubRepoUrl,
+} from '@/lib/github';
+import type { AboutContent, Experience, FooterLink, Profile, Project, Skill } from '@/types';
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
@@ -118,6 +97,7 @@ export async function saveProjectAction(data: Partial<Project>) {
 	revalidatePath('/');
 	revalidatePath('/admin');
 	revalidatePath('/projects');
+	revalidatePath('/projects/[slug]', 'page');
 	if (data.slug) revalidatePath(`/projects/${data.slug}`);
 }
 
@@ -127,6 +107,7 @@ export async function deleteProjectAction(id: string) {
 	revalidatePath('/');
 	revalidatePath('/admin');
 	revalidatePath('/projects');
+	revalidatePath('/projects/[slug]', 'page');
 }
 
 export async function updateProjectsOrderAction(updates: { id: string; order: number }[]) {
@@ -189,111 +170,6 @@ export async function updateExperienceOrderAction(updates: { id: string; order: 
 	revalidatePath('/admin');
 }
 
-// ─── Education ───────────────────────────────────────────────────────────────
-
-export async function saveEducationAction(data: Partial<Education>) {
-	await requireAdminAuth();
-	await saveEducation(data);
-	revalidatePath('/');
-	revalidatePath('/experience');
-	revalidatePath('/admin');
-}
-
-export async function deleteEducationAction(id: string) {
-	await requireAdminAuth();
-	await deleteEducation(id);
-	revalidatePath('/');
-	revalidatePath('/experience');
-	revalidatePath('/admin');
-}
-
-export async function updateEducationOrderAction(updates: { id: string; order: number }[]) {
-	await requireAdminAuth();
-	await updateEducationOrder(updates);
-	revalidatePath('/');
-	revalidatePath('/experience');
-	revalidatePath('/admin');
-}
-
-// ─── Certifications ──────────────────────────────────────────────────────────
-
-export async function saveCertificationAction(data: Partial<Certification>) {
-	await requireAdminAuth();
-	await saveCertification(data);
-	revalidatePath('/');
-	revalidatePath('/experience');
-	revalidatePath('/admin');
-}
-
-export async function deleteCertificationAction(id: string) {
-	await requireAdminAuth();
-	await deleteCertification(id);
-	revalidatePath('/');
-	revalidatePath('/experience');
-	revalidatePath('/admin');
-}
-
-export async function updateCertificationsOrderAction(updates: { id: string; order: number }[]) {
-	await requireAdminAuth();
-	await updateCertificationsOrder(updates);
-	revalidatePath('/');
-	revalidatePath('/experience');
-	revalidatePath('/admin');
-}
-
-// ─── Testimonials ─────────────────────────────────────────────────────────────
-
-export async function approveTestimonialAction(id: string) {
-	await requireAdminAuth();
-	await approveTestimonial(id);
-	revalidatePath('/');
-	revalidatePath('/admin');
-}
-
-export async function deleteTestimonialAction(id: string) {
-	await requireAdminAuth();
-	await deleteTestimonial(id);
-	revalidatePath('/');
-	revalidatePath('/admin');
-}
-
-export async function updateTestimonialsOrderAction(updates: { id: string; order: number }[]) {
-	await requireAdminAuth();
-	await updateTestimonialsOrder(updates);
-	revalidatePath('/');
-	revalidatePath('/admin');
-}
-
-export async function addTestimonialAction(data: {
-	name: string;
-	role: string;
-	message: string;
-	rating?: number;
-	approved?: boolean;
-}) {
-	await requireAdminAuth();
-	const { supabaseAdmin } = await import('@/lib/supabase/server');
-	const { error } = await supabaseAdmin.from('testimonials').insert({
-		name: data.name,
-		role: data.role,
-		message: data.message,
-		rating: data.rating ?? 5,
-		approved: data.approved ?? true,
-	});
-	if (error) throw error;
-	revalidatePath('/');
-	revalidatePath('/admin');
-}
-
-// ─── Site Settings ───────────────────────────────────────────────────────────
-
-export async function saveSiteSettingsAction(settings: { show_testimonials: boolean }) {
-	await requireAdminAuth();
-	await saveSiteSettings(settings);
-	revalidatePath('/');
-	revalidatePath('/admin');
-}
-
 // ─── Footer Links ────────────────────────────────────────────────────────────
 
 export async function saveFooterLinkAction(data: Partial<FooterLink>) {
@@ -317,32 +193,6 @@ export async function updateFooterLinksOrderAction(updates: { id: string; order:
 	await updateFooterLinksOrder(updates);
 	revalidatePath('/', 'layout');
 	revalidatePath('/socials');
-	revalidatePath('/admin');
-}
-
-// ─── Achievements ─────────────────────────────────────────────────────────────
-
-export async function saveAchievementAction(data: Partial<Achievement>) {
-	await requireAdminAuth();
-	await saveAchievement(data);
-	revalidatePath('/');
-	revalidatePath('/experience');
-	revalidatePath('/admin');
-}
-
-export async function deleteAchievementAction(id: string) {
-	await requireAdminAuth();
-	await deleteAchievement(id);
-	revalidatePath('/');
-	revalidatePath('/experience');
-	revalidatePath('/admin');
-}
-
-export async function updateAchievementsOrderAction(updates: { id: string; order: number }[]) {
-	await requireAdminAuth();
-	await updateAchievementsOrder(updates);
-	revalidatePath('/');
-	revalidatePath('/experience');
 	revalidatePath('/admin');
 }
 
@@ -396,10 +246,7 @@ export async function fetchGithubRepoAction(url: string) {
 		if (!parsed) throw new Error('Invalid GitHub URL');
 		const { owner, repo } = parsed;
 
-		const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
-		if (!res.ok) throw new Error('Failed to fetch repo');
-
-		const data = await res.json();
+		const data = await fetchGithubRepoMetadata(owner, repo);
 		let readme = '';
 		try {
 			readme = await fetchGithubReadme(owner, repo, data.default_branch || 'main');
@@ -426,7 +273,14 @@ export async function fetchGithubReadmeAction(url: string): Promise<string> {
 	await requireAdminAuth();
 	const parsed = parseGithubRepoUrl(url);
 	if (!parsed) throw new Error('Enter a valid GitHub repository URL first.');
-	return fetchGithubReadme(parsed.owner, parsed.repo);
+	let defaultBranch = 'main';
+	try {
+		const meta = await fetchGithubRepoMetadata(parsed.owner, parsed.repo);
+		if (meta?.default_branch) defaultBranch = meta.default_branch;
+	} catch {
+		// fall back to main
+	}
+	return fetchGithubReadme(parsed.owner, parsed.repo, defaultBranch);
 }
 
 export type GithubRepoSummary = {
@@ -627,7 +481,7 @@ export async function sendContactEmailAction(data: {
 
 	if (!delivered) {
 		throw new Error(
-			'Message delivery service is temporarily unreachable. Please email directly at harshilp1234@gmail.com.',
+			`Message delivery service is temporarily unreachable. Please email directly at ${DEFAULT_PROFILE.email}.`,
 		);
 	}
 }

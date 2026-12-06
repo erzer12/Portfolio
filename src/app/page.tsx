@@ -7,6 +7,7 @@ import { Header } from '@/components/resume/Header';
 import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
 import { getFeaturedProjects } from '@/lib/data/projects';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { extractGithubUsername, getLatestPortfolioCommitSha, getRecentCommits } from '@/lib/github';
 
 export const dynamic = 'force-dynamic';
@@ -27,11 +28,10 @@ export default async function Home() {
 	return (
 		<div className="min-h-screen flex flex-col bg-base text-text selection:bg-surface1 selection:text-accent font-mono transition-colors">
 			<MinimalNav
-				name={profile?.name ?? 'harshil'}
-				email={profile?.email ?? 'harshilp1234@gmail.com'}
-				github={profile?.social?.github ?? 'https://github.com/erzer12'}
+				email={profile?.email ?? DEFAULT_PROFILE.email}
+				github={profile?.social?.github ?? DEFAULT_PROFILE.github}
 				resume={profile?.resume}
-				linkedin={profile?.social?.linkedin ?? 'https://www.linkedin.com/in/harshilp1/'}
+				linkedin={profile?.social?.linkedin ?? DEFAULT_PROFILE.linkedin}
 				externalLinks={footerLinks}
 			/>
 
@@ -39,14 +39,16 @@ export default async function Home() {
 				{/* §1 Hero Section (Jason Cameron Style) */}
 				<section id="about">
 					<Header
-						name={profile?.name ?? 'Harshil P'}
-						tagline={profile?.tagline ?? 'CS Student & Builder'}
-						location={profile?.location ?? 'Kerala, India'}
-						status={profile?.social?.availability_status?.trim() || 'Open to opportunities'}
+						name={profile?.name ?? DEFAULT_PROFILE.name}
+						tagline={profile?.tagline ?? DEFAULT_PROFILE.tagline}
+						location={profile?.location ?? DEFAULT_PROFILE.location}
+						status={
+							profile?.social?.availability_status?.trim() || DEFAULT_PROFILE.availabilityStatus
+						}
 						summary={profile?.summary}
-						email={profile?.email ?? 'harshilp1234@gmail.com'}
-						github={profile?.social?.github ?? 'https://github.com/erzer12'}
-						linkedin={profile?.social?.linkedin ?? 'https://www.linkedin.com/in/harshilp1/'}
+						email={profile?.email ?? DEFAULT_PROFILE.email}
+						github={profile?.social?.github ?? DEFAULT_PROFILE.github}
+						linkedin={profile?.social?.linkedin ?? DEFAULT_PROFILE.linkedin}
 						resume={profile?.resume}
 					/>
 				</section>

@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ThemeCustomizer } from '@/components/theme/ThemeCustomizer';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { ensureExternalUrl } from '@/lib/utils';
 import type { FooterLink } from '@/types';
 
 type NavigationProps = {
-	name?: string;
 	email?: string;
 	github?: string;
 	resume?: string;
@@ -16,11 +16,10 @@ type NavigationProps = {
 };
 
 export function MinimalNav({
-	name = 'harshil',
-	email = 'harshilp1234@gmail.com',
-	github = 'https://github.com/erzer12',
+	email = DEFAULT_PROFILE.email,
+	github = DEFAULT_PROFILE.github,
 	resume,
-	linkedin = 'https://www.linkedin.com/in/harshilp1/',
+	linkedin = DEFAULT_PROFILE.linkedin,
 	externalLinks = [],
 }: NavigationProps) {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -309,37 +308,28 @@ export function MinimalNav({
 							</li>
 						)}
 
-						{extraLinks.length > 0 &&
-							Array.from(
-								extraLinks.reduce((acc, item) => {
-									const cat = item.category?.trim() || 'Coding & AI Profiles';
-									const list = acc.get(cat);
-									if (list) list.push(item);
-									else acc.set(cat, [item]);
-									return acc;
-								}, new Map<string, FooterLink[]>()),
-							).map(([cat, catLinks]) => (
-								<li key={cat} className="space-y-1">
-									<hr className="my-2.5 border-surface0" />
-									<div className="text-subtext0 px-2 py-1 text-xs uppercase tracking-wider font-semibold">
-										{cat}
-									</div>
-									<div className="px-2 pt-1 flex flex-wrap gap-1.5">
-										{catLinks.map((item) => (
-											<a
-												key={item.id}
-												href={ensureExternalUrl(item.url)}
-												target="_blank"
-												rel="noopener noreferrer"
-												className="inline-flex items-center gap-1 rounded-md border border-surface0 bg-surface0/40 px-2.5 py-1 text-[11px] font-mono text-text hover:border-accent hover:text-accent transition-colors"
-											>
-												<span>{item.label}</span>
-												<span aria-hidden="true">↗</span>
-											</a>
-										))}
-									</div>
-								</li>
-							))}
+						{extraLinks.length > 0 && (
+							<li className="space-y-1">
+								<hr className="my-2.5 border-surface0" />
+								<div className="text-subtext0 px-2 py-1 text-xs uppercase tracking-wider font-semibold">
+									Socials &amp; Profiles
+								</div>
+								<div className="px-2 pt-1 flex flex-wrap gap-1.5">
+									{extraLinks.map((item) => (
+										<a
+											key={item.id}
+											href={ensureExternalUrl(item.url)}
+											target="_blank"
+											rel="noopener noreferrer"
+											className="inline-flex items-center gap-1 rounded-md border border-surface0 bg-surface0/40 px-2.5 py-1 text-[11px] font-mono text-text hover:border-accent hover:text-accent transition-colors"
+										>
+											<span>{item.label}</span>
+											<span aria-hidden="true">↗</span>
+										</a>
+									))}
+								</div>
+							</li>
+						)}
 					</ul>
 				</nav>
 			</aside>

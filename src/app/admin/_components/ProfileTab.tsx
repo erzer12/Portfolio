@@ -13,11 +13,13 @@ import {
 	UserCheck,
 } from 'lucide-react';
 import Image from 'next/image';
-import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState, useTransition } from 'react';
 import { saveProfileAction } from '@/app/actions';
 import { AffiliationRibbon, DEFAULT_AFFILIATIONS } from '@/components/resume/AffiliationRibbon';
 import { Header } from '@/components/resume/Header';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import type { Affiliation, Profile } from '@/types';
 import {
 	AdminCard,
@@ -28,29 +30,29 @@ import {
 import { ConfirmDeleteModal } from './shared/ConfirmDeleteModal';
 import { useAdminToast } from './shared/ToastProvider';
 
-type Props = { profile: Profile | null };
+type Props = {
+	profile: Profile | null;
+	onNavigateTab?: (tab: string) => void;
+};
 
 const MAX_AFFILIATIONS = 3;
 
-export function ProfileTab({ profile }: Props) {
+export function ProfileTab({ profile, onNavigateTab }: Props) {
+	const router = useRouter();
 	const { showToast } = useAdminToast();
 	const [isPending, startTransition] = useTransition();
 	const [showPreview, setShowPreview] = useState(true);
 	const [previewRoute, setPreviewRoute] = useState<'/' | '/contact'>('/');
 
 	const [form, setForm] = useState({
-		name: profile?.name ?? 'Harshil P',
-		tagline: profile?.tagline ?? 'CS Student & Builder',
+		name: profile?.name ?? DEFAULT_PROFILE.name,
+		tagline: profile?.tagline ?? DEFAULT_PROFILE.tagline,
 		summary: profile?.summary ?? '',
-		location: profile?.location ?? 'Kerala, India',
-		email: profile?.email ?? 'harshilp1234@gmail.com',
+		location: profile?.location ?? DEFAULT_PROFILE.location,
+		email: profile?.email ?? DEFAULT_PROFILE.email,
 		resume: profile?.resume ?? '',
-		github: profile?.social?.github ?? '',
-		linkedin: profile?.social?.linkedin ?? '',
-		availability_status: profile?.social?.availability_status ?? 'Open to opportunities',
-		availability_note:
-			profile?.social?.availability_note ??
-			'Currently open to software engineering internships, applied ML research roles, and open-source collaborations. I enjoy tackling hard problems in client-side inference, scalable web systems, and data pipelines.',
+		availability_status: profile?.social?.availability_status ?? DEFAULT_PROFILE.availabilityStatus,
+		availability_note: profile?.social?.availability_note ?? DEFAULT_PROFILE.availabilityNote,
 	});
 
 	const [affiliations, setAffiliations] = useState<Affiliation[]>(() => {
@@ -59,6 +61,25 @@ export function ProfileTab({ profile }: Props) {
 		}
 		return DEFAULT_AFFILIATIONS.slice(0, MAX_AFFILIATIONS);
 	});
+
+	useEffect(() => {
+		setForm({
+			name: profile?.name ?? DEFAULT_PROFILE.name,
+			tagline: profile?.tagline ?? DEFAULT_PROFILE.tagline,
+			summary: profile?.summary ?? '',
+			location: profile?.location ?? DEFAULT_PROFILE.location,
+			email: profile?.email ?? DEFAULT_PROFILE.email,
+			resume: profile?.resume ?? '',
+			availability_status:
+				profile?.social?.availability_status ?? DEFAULT_PROFILE.availabilityStatus,
+			availability_note: profile?.social?.availability_note ?? DEFAULT_PROFILE.availabilityNote,
+		});
+		if (profile?.social?.affiliations && Array.isArray(profile.social.affiliations)) {
+			setAffiliations(profile.social.affiliations.slice(0, MAX_AFFILIATIONS));
+		} else {
+			setAffiliations(DEFAULT_AFFILIATIONS.slice(0, MAX_AFFILIATIONS));
+		}
+	}, [profile]);
 
 	const [isAddingAff, setIsAddingAff] = useState(false);
 	const [editingAffId, setEditingAffId] = useState<string | null>(null);
@@ -69,13 +90,11 @@ export function ProfileTab({ profile }: Props) {
 		status: '',
 		role: '',
 		details: '',
-		tags: [],
 		logo_url: '',
 		icon_svg: '',
 		website: '',
 		date_range: '',
 	});
-	const [tagsInput, setTagsInput] = useState('');
 
 	function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
 		setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -99,20 +118,17 @@ export function ProfileTab({ profile }: Props) {
 			status: '',
 			role: '',
 			details: '',
-			tags: [],
 			logo_url: '',
 			icon_svg: '',
 			website: '',
 			date_range: '',
 		});
-		setTagsInput('');
 	}
 
 	function handleEditAff(aff: Affiliation) {
 		setIsAddingAff(false);
 		setEditingAffId(aff.id);
 		setItemForm({ ...aff });
-		setTagsInput(aff.tags?.join(', ') || '');
 	}
 
 	function handleSaveAff() {
@@ -122,18 +138,12 @@ export function ProfileTab({ profile }: Props) {
 			return;
 		}
 
-		const parsedTags = tagsInput
-			.split(',')
-			.map((t) => t.trim())
-			.filter(Boolean);
-
 		const updatedItem: Affiliation = {
 			...itemForm,
 			title: itemForm.title.trim(),
 			status: itemForm.status?.trim() || undefined,
 			role: itemForm.role.trim(),
 			details: itemForm.details.trim(),
-			tags: parsedTags,
 			logo_url: itemForm.logo_url?.trim() || undefined,
 			icon_svg: itemForm.icon_svg?.trim() || undefined,
 			website: itemForm.website?.trim() || undefined,
@@ -186,14 +196,13 @@ export function ProfileTab({ profile }: Props) {
 					email: form.email,
 					resume: form.resume,
 					social: {
-						github: form.github,
-						linkedin: form.linkedin,
 						availability_status: form.availability_status,
 						availability_note: form.availability_note,
 						affiliations,
 					},
 				});
 				showToast('Homepage Hero, Availability & Profile changes published.', 'success');
+				router.refresh();
 			} catch {
 				showToast('Failed to save profile changes.', 'error');
 			}
@@ -305,6 +314,27 @@ export function ProfileTab({ profile }: Props) {
 								className="admin-input-modern leading-relaxed font-sans"
 							/>
 						</AdminField>
+
+						<div className="rounded-xl border border-surface0 bg-mantle/80 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+							<div className="space-y-0.5 min-w-0">
+								<p className="text-[11px] font-bold text-subtext1">
+									Core Social Channels (GitHub &amp; LinkedIn)
+								</p>
+								<p className="text-[11px] text-subtext0 font-sans truncate">
+									{profile?.social?.github || DEFAULT_PROFILE.github} ·{' '}
+									{profile?.social?.linkedin || DEFAULT_PROFILE.linkedin}
+								</p>
+							</div>
+							{onNavigateTab && (
+								<button
+									type="button"
+									onClick={() => onNavigateTab('Socials')}
+									className="cursor-pointer shrink-0 text-[11px] font-bold text-accent hover:underline"
+								>
+									Edit in Socials &amp; Links →
+								</button>
+							)}
+						</div>
 					</AdminCard>
 
 					{/* 2. Hero Bio Summary */}
@@ -411,14 +441,6 @@ export function ProfileTab({ profile }: Props) {
 											id="aff-site"
 											value={itemForm.website ?? ''}
 											onChange={(e) => setItemForm((p) => ({ ...p, website: e.target.value }))}
-											className="admin-input-modern"
-										/>
-									</AdminField>
-									<AdminField id="aff-tags" label="Tags (comma-separated)">
-										<input
-											id="aff-tags"
-											value={tagsInput}
-											onChange={(e) => setTagsInput(e.target.value)}
 											className="admin-input-modern"
 										/>
 									</AdminField>
@@ -639,11 +661,11 @@ export function ProfileTab({ profile }: Props) {
 											name={form.name}
 											tagline={form.tagline}
 											location={form.location}
-											status={form.availability_status.trim() || 'Open to opportunities'}
+											status={form.availability_status.trim() || DEFAULT_PROFILE.availabilityStatus}
 											summary={form.summary}
 											email={form.email}
-											github={form.github}
-											linkedin={form.linkedin}
+											github={profile?.social?.github || DEFAULT_PROFILE.github}
+											linkedin={profile?.social?.linkedin || DEFAULT_PROFILE.linkedin}
 											resume={form.resume}
 										/>
 										<AffiliationRibbon items={affiliations} />
@@ -660,11 +682,12 @@ export function ProfileTab({ profile }: Props) {
 										<div className="p-4 rounded-xl bg-surface0/30 border border-surface0 space-y-2">
 											<div className="flex items-center gap-2 text-xs font-mono text-green font-semibold">
 												<span className="w-2 h-2 rounded-full bg-green inline-block animate-pulse" />
-												<span>{form.availability_status.trim() || 'Open to Opportunities'}</span>
+												<span>
+													{form.availability_status.trim() || DEFAULT_PROFILE.availabilityStatus}
+												</span>
 											</div>
 											<p className="text-xs sm:text-[13px] font-sans text-subtext0 leading-relaxed">
-												{form.availability_note.trim() ||
-													'Currently open to software engineering internships, applied ML research roles, and open-source collaborations. I enjoy tackling hard problems in client-side inference, scalable web systems, and data pipelines.'}
+												{form.availability_note.trim() || DEFAULT_PROFILE.availabilityNote}
 											</p>
 										</div>
 
@@ -673,22 +696,18 @@ export function ProfileTab({ profile }: Props) {
 												<span className="text-subtext0">Direct Email</span>
 												<span className="text-text font-semibold">{form.email}</span>
 											</div>
-											{form.github && (
-												<div className="rounded-lg border border-surface0 bg-mantle px-3.5 py-2.5 flex items-center justify-between">
-													<span className="text-subtext0">GitHub</span>
-													<span className="text-text font-semibold truncate max-w-[240px]">
-														{form.github}
-													</span>
-												</div>
-											)}
-											{form.linkedin && (
-												<div className="rounded-lg border border-surface0 bg-mantle px-3.5 py-2.5 flex items-center justify-between">
-													<span className="text-subtext0">LinkedIn</span>
-													<span className="text-text font-semibold truncate max-w-[240px]">
-														{form.linkedin}
-													</span>
-												</div>
-											)}
+											<div className="rounded-lg border border-surface0 bg-mantle px-3.5 py-2.5 flex items-center justify-between">
+												<span className="text-subtext0">GitHub</span>
+												<span className="text-text font-semibold truncate max-w-[240px]">
+													{profile?.social?.github || DEFAULT_PROFILE.github}
+												</span>
+											</div>
+											<div className="rounded-lg border border-surface0 bg-mantle px-3.5 py-2.5 flex items-center justify-between">
+												<span className="text-subtext0">LinkedIn</span>
+												<span className="text-text font-semibold truncate max-w-[240px]">
+													{profile?.social?.linkedin || DEFAULT_PROFILE.linkedin}
+												</span>
+											</div>
 										</div>
 									</div>
 								)}

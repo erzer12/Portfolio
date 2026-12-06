@@ -14,12 +14,14 @@ import {
 	X,
 } from 'lucide-react';
 import Image from 'next/image';
-import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState, useTransition } from 'react';
 import { FaGithub, FaLinkedin } from 'react-icons/fa6';
 import { saveAboutAction } from '@/app/actions';
 import { AboutMarkdown } from '@/components/about/AboutMarkdown';
 import { FileUpload } from '@/components/ui/FileUpload';
 import { resolveAboutContent } from '@/lib/about';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { ensureExternalUrl } from '@/lib/utils';
 import type { AboutGalleryImage, AboutSection, Profile } from '@/types';
 import {
@@ -36,6 +38,7 @@ type Props = {
 };
 
 export function AboutTab({ profile }: Props) {
+	const router = useRouter();
 	const resolved = resolveAboutContent(profile);
 	const { showToast } = useAdminToast();
 	const [isPending, startTransition] = useTransition();
@@ -45,6 +48,14 @@ export function AboutTab({ profile }: Props) {
 	const [avatarUrl, setAvatarUrl] = useState(resolved.avatar_url);
 	const [bioMarkdown, setBioMarkdown] = useState(resolved.bio_markdown);
 	const [sections, setSections] = useState<AboutSection[]>(resolved.sections);
+
+	useEffect(() => {
+		const next = resolveAboutContent(profile);
+		setHeading(next.heading);
+		setAvatarUrl(next.avatar_url);
+		setBioMarkdown(next.bio_markdown);
+		setSections(next.sections);
+	}, [profile]);
 
 	const [isAddingSection, setIsAddingSection] = useState(false);
 	const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
@@ -140,18 +151,17 @@ export function AboutTab({ profile }: Props) {
 					sections,
 				});
 				showToast('/about page updated and published.', 'success');
+				router.refresh();
 			} catch {
 				showToast('Failed to update /about page.', 'error');
 			}
 		});
 	}
 
-	const displayName = profile?.name?.trim() || 'Harshil P';
-	const email = profile?.email?.trim() || 'harshilp1234@gmail.com';
-	const github = ensureExternalUrl(profile?.social?.github || 'https://github.com/erzer12');
-	const linkedin = ensureExternalUrl(
-		profile?.social?.linkedin || 'https://www.linkedin.com/in/harshilp1/',
-	);
+	const displayName = profile?.name?.trim() || DEFAULT_PROFILE.name;
+	const email = profile?.email?.trim() || DEFAULT_PROFILE.email;
+	const github = ensureExternalUrl(profile?.social?.github || DEFAULT_PROFILE.github);
+	const linkedin = ensureExternalUrl(profile?.social?.linkedin || DEFAULT_PROFILE.linkedin);
 	const initials = displayName
 		.split(/\s+/)
 		.map((part) => part[0])

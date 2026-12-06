@@ -1,7 +1,8 @@
 'use client';
 
 import { Check, CheckCheck, Copy, Inbox, Mail, Search, Trash2 } from 'lucide-react';
-import { useMemo, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { deleteContactMessageAction, markContactMessageReadAction } from '@/app/actions';
 import type { ContactMessage } from '@/types';
 import { AdminCard, AdminSectionToolbar } from './shared/AdminPrimitives';
@@ -29,6 +30,7 @@ function formatDate(iso: string) {
 }
 
 export function MessagesTab({ messages }: Props) {
+	const router = useRouter();
 	const { showToast } = useAdminToast();
 	const [items, setItems] = useState<ContactMessage[]>(messages);
 	const [filter, setFilter] = useState<MessageFilter>('all');
@@ -36,6 +38,10 @@ export function MessagesTab({ messages }: Props) {
 	const [copiedId, setCopiedId] = useState<string | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<ContactMessage | null>(null);
 	const [isPending, startTransition] = useTransition();
+
+	useEffect(() => {
+		setItems(messages);
+	}, [messages]);
 
 	const unreadCount = items.filter((m) => !m.read).length;
 
@@ -67,6 +73,7 @@ export function MessagesTab({ messages }: Props) {
 				await markContactMessageReadAction(id, nextRead);
 				setItems((prev) => prev.map((m) => (m.id === id ? { ...m, read: nextRead } : m)));
 				showToast(nextRead ? 'Message marked as read.' : 'Message marked as unread.', 'success');
+				router.refresh();
 			} catch {
 				showToast('Failed to update message status.', 'error');
 			}
@@ -82,6 +89,7 @@ export function MessagesTab({ messages }: Props) {
 				setItems((prev) => prev.filter((m) => m.id !== targetId));
 				setDeleteTarget(null);
 				showToast('Message permanently deleted.', 'success');
+				router.refresh();
 			} catch {
 				showToast('Failed to delete message.', 'error');
 			}

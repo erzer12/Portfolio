@@ -8,6 +8,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { ThemeProvider } from '@/components/theme/ThemeContext';
 import { getProfile } from '@/lib/data/profile';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 
 // Primary monospace — JetBrains Mono (variable font, all weights)
 const jetbrainsMono = JetBrains_Mono({
@@ -45,9 +46,9 @@ const spaceGrotesk = Space_Grotesk({
 
 export async function generateMetadata(): Promise<Metadata> {
 	const profile = await getProfile();
-	const name = profile?.name ?? 'Harshil P';
-	const tagline = profile?.tagline ?? 'CS Student & Builder';
-	const ogImageUrl = profile?.image;
+	const name = profile?.name ?? DEFAULT_PROFILE.name;
+	const tagline = profile?.tagline ?? DEFAULT_PROFILE.tagline;
+	const ogImageUrl = profile?.social?.about?.avatar_url;
 
 	return {
 		title: {

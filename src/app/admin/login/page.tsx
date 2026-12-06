@@ -1,7 +1,7 @@
 import { ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { loginAction } from '@/app/actions';
-import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { ThemeCustomizerPopover } from '@/components/theme/ThemeCustomizer';
 
 type Props = { searchParams: Promise<{ error?: string }> };
 
@@ -25,7 +25,7 @@ export default async function AdminLoginPage({ searchParams }: Props) {
 						<ArrowLeft className="w-3.5 h-3.5" />
 						<span>Back to Portfolio</span>
 					</Link>
-					<ThemeToggle />
+					<ThemeCustomizerPopover />
 				</div>
 
 				{/* Login Card */}

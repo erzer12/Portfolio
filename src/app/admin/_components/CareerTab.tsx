@@ -1,39 +1,17 @@
 'use client';
 
-import {
-	Award,
-	Briefcase,
-	Code2,
-	ExternalLink,
-	Eye,
-	GitBranch,
-	GraduationCap,
-	Info,
-	Trophy,
-} from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Briefcase, Code2, ExternalLink, Eye, GitBranch, Info } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { buildSCurveSvg, buildTimelineItems, type TimelineIconName } from '@/lib/timeline';
-import type { Achievement, Certification, Education, Experience, Skill } from '@/types';
-import { AchievementsTab } from './AchievementsTab';
-import { CertificationsTab } from './CertificationsTab';
-import { EducationTab } from './EducationTab';
+import type { Experience, Skill } from '@/types';
 import { ExperienceTab } from './ExperienceTab';
 import { SkillsTab } from './SkillsTab';
 import { AdminCard, LivePreviewFrame } from './shared/AdminPrimitives';
 
-type CareerSubTab =
-	| 'timeline'
-	| 'experience'
-	| 'achievements'
-	| 'education'
-	| 'certifications'
-	| 'skills';
+type CareerSubTab = 'experience' | 'skills' | 'timeline';
 
 type Props = {
 	experiences: Experience[];
-	achievements: Achievement[];
-	education: Education[];
-	certifications: Certification[];
 	skills: Skill[];
 };
 
@@ -42,19 +20,18 @@ const ICON_MAP: Record<TimelineIconName, React.ReactNode> = {
 	briefcase: <Briefcase className="w-3.5 h-3.5" />,
 };
 
-export function CareerTab({
-	experiences: initialExperiences,
-	achievements: initialAchievements,
-	education: initialEducation,
-	certifications: initialCertifications,
-	skills: initialSkills,
-}: Props) {
+export function CareerTab({ experiences: initialExperiences, skills: initialSkills }: Props) {
 	const [subTab, setSubTab] = useState<CareerSubTab>('experience');
 	const [experiences, setExperiences] = useState(initialExperiences);
-	const [achievements, setAchievements] = useState(initialAchievements);
-	const [education, setEducation] = useState(initialEducation);
-	const [certifications, setCertifications] = useState(initialCertifications);
 	const [skills, setSkills] = useState(initialSkills);
+
+	useEffect(() => {
+		setExperiences(initialExperiences);
+	}, [initialExperiences]);
+
+	useEffect(() => {
+		setSkills(initialSkills);
+	}, [initialSkills]);
 
 	const timelineItems = useMemo(() => buildTimelineItems(experiences), [experiences]);
 	const svgCurve = useMemo(() => buildSCurveSvg(timelineItems.length), [timelineItems.length]);
@@ -70,24 +47,6 @@ export function CareerTab({
 			label: 'Roles',
 			count: experiences.length,
 			icon: <Briefcase className="w-3.5 h-3.5" />,
-		},
-		{
-			id: 'achievements',
-			label: 'Achievements',
-			count: achievements.length,
-			icon: <Trophy className="w-3.5 h-3.5" />,
-		},
-		{
-			id: 'education',
-			label: 'Education',
-			count: education.length,
-			icon: <GraduationCap className="w-3.5 h-3.5" />,
-		},
-		{
-			id: 'certifications',
-			label: 'Certifications',
-			count: certifications.length,
-			icon: <Award className="w-3.5 h-3.5" />,
 		},
 		{
 			id: 'skills',
@@ -153,28 +112,17 @@ export function CareerTab({
 			{subTab === 'experience' && (
 				<ExperienceTab experiences={experiences} onItemsChange={setExperiences} />
 			)}
-			{subTab === 'achievements' && (
-				<AchievementsTab achievements={achievements} onItemsChange={setAchievements} />
-			)}
-			{subTab === 'education' && (
-				<EducationTab education={education} onItemsChange={setEducation} />
-			)}
-			{subTab === 'certifications' && (
-				<CertificationsTab certifications={certifications} onItemsChange={setCertifications} />
-			)}
 			{subTab === 'skills' && <SkillsTab skills={skills} onItemsChange={setSkills} />}
 
 			{subTab === 'timeline' && (
-				<LivePreviewFrame title="/experience Roles & Credentials Preview" routeBadge="/experience">
-					<div className="space-y-4">
+				<LivePreviewFrame title="/experience Roles & Skills Preview" routeBadge="/experience">
+					<div className="space-y-6">
 						<div className="flex items-start gap-2.5 rounded-lg border border-blue/30 bg-blue/5 p-3 text-xs text-subtext1">
 							<Info className="w-4 h-4 text-blue shrink-0 mt-0.5" />
 							<p>
-								Public <code className="text-text">/experience</code> shows only your{' '}
+								Public <code className="text-text">/experience</code> shows your{' '}
 								<strong className="text-text">Roles</strong> in the exact custom order you set (plus{' '}
-								<strong className="text-text">Certifications</strong> &amp;{' '}
-								<strong className="text-text">Skills</strong> below). Achievements and Education are
-								kept private in CMS tabs.
+								<strong className="text-text">Technical Skills</strong> below).
 							</p>
 						</div>
 
@@ -303,27 +251,6 @@ export function CareerTab({
 										</div>
 									);
 								})}
-							</div>
-						)}
-
-						{/* Certifications Preview matching /experience */}
-						{certifications.length > 0 && (
-							<div className="pt-4 border-t border-surface0 space-y-3">
-								<div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-text">
-									<Award className="w-4 h-4 text-accent" />
-									<span>Certifications &amp; Credentials ({certifications.length})</span>
-								</div>
-								<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-									{certifications.map((cert) => (
-										<AdminCard key={cert.id} className="p-4 space-y-2">
-											<div className="flex items-center justify-between gap-2 text-[10px] text-subtext0">
-												<span className="text-accent font-semibold">{cert.issuer}</span>
-												{cert.date && <span>{cert.date}</span>}
-											</div>
-											<h4 className="text-xs font-bold text-text">{cert.name}</h4>
-										</AdminCard>
-									))}
-								</div>
 							</div>
 						)}
 

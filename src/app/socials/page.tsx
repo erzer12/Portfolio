@@ -4,6 +4,7 @@ import { MinimalNav } from '@/components/layout/Navigation';
 import { SocialCardsGrid } from '@/components/socials/SocialCardsGrid';
 import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { extractGithubUsername, getLatestPortfolioCommitSha } from '@/lib/github';
 import { resolveSocialLinks } from '@/lib/socials';
 import { ensureExternalUrl } from '@/lib/utils';
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
 	const profile = await getProfile();
-	const name = profile?.name?.trim() || 'Harshil P';
+	const name = profile?.name?.trim() || DEFAULT_PROFILE.name;
 	return {
 		title: `Socials — ${name}`,
 		description: `Find ${name} across GitHub, LinkedIn, coding platforms, and the web.`,
@@ -22,24 +23,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SocialsPage() {
 	const [profile, footerLinks] = await Promise.all([getProfile(), getFooterLinks()]);
 
-	const name = profile?.name?.trim() || 'Harshil P';
-	const email = profile?.email?.trim() || 'harshilp1234@gmail.com';
-	const github = ensureExternalUrl(profile?.social?.github || 'https://github.com/erzer12');
-	const linkedin = ensureExternalUrl(
-		profile?.social?.linkedin || 'https://www.linkedin.com/in/harshilp1/',
-	);
+	const email = profile?.email?.trim() || DEFAULT_PROFILE.email;
+	const github = ensureExternalUrl(profile?.social?.github || DEFAULT_PROFILE.github);
+	const linkedin = ensureExternalUrl(profile?.social?.linkedin || DEFAULT_PROFILE.linkedin);
 	const githubUsername = extractGithubUsername(github);
 	const lastCommitSha = await getLatestPortfolioCommitSha(githubUsername);
 
-	const subtitle =
-		profile?.social?.socials_subtitle?.trim() ||
-		"Find me across the web. Let's build something together.";
+	const subtitle = profile?.social?.socials_subtitle?.trim() || DEFAULT_PROFILE.socialsSubtitle;
 	const socialCards = resolveSocialLinks(profile, footerLinks);
 
 	return (
 		<div className="min-h-screen flex flex-col bg-base text-text selection:bg-surface1 selection:text-accent font-mono transition-colors">
 			<MinimalNav
-				name={name}
 				email={email}
 				github={github}
 				resume={profile?.resume}

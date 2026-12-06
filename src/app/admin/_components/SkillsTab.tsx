@@ -1,6 +1,17 @@
 'use client';
 
-import { Code2, Loader2, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import {
+	ChevronDown,
+	ChevronUp,
+	Code2,
+	Loader2,
+	Pencil,
+	Plus,
+	Save,
+	Trash2,
+	X,
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import type React from 'react';
 import { useEffect, useState, useTransition } from 'react';
 import { deleteSkillAction, saveSkillAction, updateSkillsOrderAction } from '@/app/actions';
@@ -27,6 +38,7 @@ const EMPTY: Partial<Skill> = {
 };
 
 export function SkillsTab({ skills, onItemsChange }: Props) {
+	const router = useRouter();
 	const { showToast } = useAdminToast();
 	const [items, setItems] = useState(skills);
 	const [editing, setEditing] = useState<Partial<Skill> | null>(null);
@@ -51,10 +63,20 @@ export function SkillsTab({ skills, onItemsChange }: Props) {
 					newItems.map((item, index) => ({ id: item.id, order: index })),
 				);
 				showToast('Skill category order saved.', 'success');
+				router.refresh();
 			} catch {
 				showToast('Failed to update skill category order.', 'error');
 			}
 		});
+	}
+
+	function handleMove(index: number, direction: 'up' | 'down') {
+		const targetIndex = direction === 'up' ? index - 1 : index + 1;
+		if (targetIndex < 0 || targetIndex >= items.length) return;
+		const next = [...items];
+		const [moved] = next.splice(index, 1);
+		next.splice(targetIndex, 0, moved);
+		handleReorder(next);
 	}
 
 	function handleAddSkill() {
@@ -88,18 +110,9 @@ export function SkillsTab({ skills, onItemsChange }: Props) {
 							item.id === editing.id ? ({ ...item, ...editing } as Skill) : item,
 						),
 					);
-				} else {
-					syncItems([
-						...items,
-						{
-							id: `temp-${Date.now()}`,
-							category: editing.category || '',
-							skills: editing.skills || [],
-							order: editing.order ?? items.length,
-						},
-					]);
 				}
 				setEditing(null);
+				router.refresh();
 			} catch {
 				showToast('Error saving skills category.', 'error');
 			}
@@ -116,6 +129,7 @@ export function SkillsTab({ skills, onItemsChange }: Props) {
 				if (editing?.id === targetId) setEditing(null);
 				setDeleteTarget(null);
 				showToast('Category deleted.', 'success');
+				router.refresh();
 			} catch {
 				showToast('Failed to delete category.', 'error');
 			}
@@ -252,13 +266,16 @@ export function SkillsTab({ skills, onItemsChange }: Props) {
 				items={items}
 				onReorder={handleReorder}
 				emptyText="No skill categories configured yet. Click New Category above."
-				renderItem={(s) => (
+				renderItem={(s, idx) => (
 					<SortableRowWrapper key={s.id} id={s.id}>
 						{({ attributes, listeners }) => (
 							<>
 								<div className="flex items-start gap-3 min-w-0 flex-1">
-									<div className="pt-0.5 shrink-0">
+									<div className="pt-0.5 shrink-0 flex items-center gap-1.5">
 										<DragHandle attributes={attributes} listeners={listeners} />
+										<span className="text-[10px] font-bold text-subtext0 w-5 text-center">
+											#{idx + 1}
+										</span>
 									</div>
 									<div className="min-w-0 space-y-2">
 										<h4 className="text-sm font-bold text-text">{s.category}</h4>
@@ -278,12 +295,30 @@ export function SkillsTab({ skills, onItemsChange }: Props) {
 								<div className="flex items-center gap-1 shrink-0">
 									<button
 										type="button"
+										onClick={() => handleMove(idx, 'up')}
+										disabled={idx === 0 || isPending}
+										aria-label={`Move ${s.category} up`}
+										className="cursor-pointer p-1.5 rounded-lg text-subtext0 hover:text-text hover:bg-surface0/40 disabled:opacity-30 transition-colors"
+									>
+										<ChevronUp className="w-4 h-4" />
+									</button>
+									<button
+										type="button"
+										onClick={() => handleMove(idx, 'down')}
+										disabled={idx === items.length - 1 || isPending}
+										aria-label={`Move ${s.category} down`}
+										className="cursor-pointer p-1.5 rounded-lg text-subtext0 hover:text-text hover:bg-surface0/40 disabled:opacity-30 transition-colors"
+									>
+										<ChevronDown className="w-4 h-4" />
+									</button>
+									<button
+										type="button"
 										onClick={() => {
 											setEditing(s);
 											setNewSkillInput('');
 										}}
 										aria-label={`Edit ${s.category}`}
-										className="p-2 rounded-lg text-subtext0 hover:text-accent hover:bg-accent/10 transition-colors"
+										className="cursor-pointer p-2 rounded-lg text-subtext0 hover:text-accent hover:bg-accent/10 transition-colors"
 									>
 										<Pencil className="w-4 h-4" />
 									</button>
@@ -291,7 +326,7 @@ export function SkillsTab({ skills, onItemsChange }: Props) {
 										type="button"
 										onClick={() => setDeleteTarget(s)}
 										aria-label={`Delete ${s.category}`}
-										className="p-2 rounded-lg text-subtext0 hover:text-red hover:bg-red/10 transition-colors"
+										className="cursor-pointer p-2 rounded-lg text-subtext0 hover:text-red hover:bg-red/10 transition-colors"
 									>
 										<Trash2 className="w-4 h-4" />
 									</button>

@@ -4,7 +4,6 @@ export type Affiliation = {
 	status?: string;
 	role: string;
 	details: string;
-	tags: string[];
 	logo_url?: string;
 	icon_svg?: string;
 	website?: string;
@@ -37,8 +36,6 @@ export type Profile = {
 	summary: string;
 	location: string;
 	email: string;
-	phone?: string;
-	image?: string;
 	resume?: string;
 	social: {
 		github?: string;
@@ -49,10 +46,6 @@ export type Profile = {
 		socials_subtitle?: string;
 		availability_status?: string;
 		availability_note?: string;
-		imageMeta?: { x?: number; y?: number; scale?: number };
-		imageCrop?: { left: number; top: number; size: number };
-		avatar_mode?: 'ascii' | 'photo';
-		ascii_art?: string;
 		affiliations?: Affiliation[];
 		about?: AboutContent;
 	};
@@ -97,51 +90,6 @@ export type Experience = {
 	repo_url?: string;
 	related_projects: string[];
 	order: number;
-};
-
-export type Achievement = {
-	id: string;
-	title: string;
-	description?: string;
-	date?: string;
-	url?: string;
-	order: number;
-};
-
-export type Education = {
-	id: string;
-	school: string;
-	degree: string;
-	year: string;
-	description?: string;
-	order: number;
-};
-
-export type Certification = {
-	id: string;
-	name: string;
-	issuer: string;
-	date: string;
-	link?: string;
-	image?: string;
-	credly_id?: string;
-	order: number;
-};
-
-export type Testimonial = {
-	id: string;
-	name: string;
-	role: string;
-	message: string;
-	rating: number;
-	approved: boolean;
-	created_at: string;
-	order: number;
-};
-
-export type SiteSettings = {
-	id: string;
-	show_testimonials: boolean;
 };
 
 export type FooterLink = {

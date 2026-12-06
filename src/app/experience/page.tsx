@@ -1,23 +1,14 @@
-import {
-	ArrowUpRight,
-	Award,
-	Briefcase,
-	Code2,
-	Cpu,
-	ExternalLink,
-	FileCheck2,
-	FolderGit2,
-} from 'lucide-react';
+import { ArrowUpRight, Briefcase, Code2, Cpu, FileCheck2, FolderGit2 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type React from 'react';
 import { MinimalFooter } from '@/components/layout/Footer';
 import { MinimalNav } from '@/components/layout/Navigation';
-import { getCertifications } from '@/lib/data/certifications';
 import { getExperience } from '@/lib/data/experience';
 import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
 import { getSkills } from '@/lib/data/skills';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import {
 	buildSCurveSvg,
 	buildTimelineItems,
@@ -30,8 +21,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
 	title: 'Experience — Harshil P',
-	description:
-		'Engineering roles, internships, leadership positions, certifications, and technical skills.',
+	description: 'Engineering roles, internships, leadership positions, and technical skills.',
 };
 
 const TIMELINE_ICONS: Record<
@@ -87,10 +77,9 @@ function TimelineLinks({ links }: { links: TimelineLink[] }) {
 }
 
 export default async function ExperiencePage() {
-	const [profile, experience, certifications, skills, footerLinks] = await Promise.all([
+	const [profile, experience, skills, footerLinks] = await Promise.all([
 		getProfile(),
 		getExperience(),
-		getCertifications(),
 		getSkills(),
 		getFooterLinks(),
 	]);
@@ -101,11 +90,10 @@ export default async function ExperiencePage() {
 	return (
 		<div className="min-h-screen flex flex-col bg-base text-text selection:bg-surface1 selection:text-accent font-mono transition-colors">
 			<MinimalNav
-				name={profile?.name ?? 'harshil'}
-				email={profile?.email ?? 'harshilp1234@gmail.com'}
-				github={profile?.social?.github ?? 'https://github.com/erzer12'}
+				email={profile?.email ?? DEFAULT_PROFILE.email}
+				github={profile?.social?.github ?? DEFAULT_PROFILE.github}
 				resume={profile?.resume}
-				linkedin={profile?.social?.linkedin ?? 'https://www.linkedin.com/in/harshilp1/'}
+				linkedin={profile?.social?.linkedin ?? DEFAULT_PROFILE.linkedin}
 				externalLinks={footerLinks}
 			/>
 
@@ -119,8 +107,7 @@ export default async function ExperiencePage() {
 							</h1>
 						</div>
 						<p className="text-subtext0 text-sm font-sans max-w-2xl leading-relaxed">
-							Engineering roles, internships, leadership positions, certifications, and technical
-							capabilities.
+							Engineering roles, internships, leadership positions, and technical capabilities.
 						</p>
 					</div>
 				</header>
@@ -341,51 +328,6 @@ export default async function ExperiencePage() {
 						</div>
 					)}
 				</section>
-
-				{/* Certifications & Credentials (CMS) */}
-				{certifications.length > 0 && (
-					<section className="space-y-5 pt-4 border-t border-surface0">
-						<div className="flex items-center gap-2">
-							<Award className="w-4 h-4 text-accent" />
-							<h2 className="text-base sm:text-lg font-bold text-text uppercase tracking-wider">
-								Certifications &amp; Credentials
-							</h2>
-						</div>
-
-						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-							{certifications.map((cert) => (
-								<div
-									key={cert.id}
-									className="rounded-xl border border-surface0 bg-base p-5 flex flex-col justify-between space-y-3 shadow-lg hover:border-surface1 transition-colors"
-								>
-									<div className="space-y-1.5">
-										<div className="flex items-center justify-between gap-2 text-[11px] font-mono text-subtext1">
-											<span className="text-accent font-semibold">{displayText(cert.issuer)}</span>
-											{cert.date && <span>{displayText(cert.date)}</span>}
-										</div>
-										<h3 className="text-sm font-bold font-sans text-text leading-snug">
-											{displayText(cert.name)}
-										</h3>
-									</div>
-
-									{cert.link && (
-										<div className="pt-2 border-t border-surface0">
-											<a
-												href={ensureExternalUrl(cert.link)}
-												target="_blank"
-												rel="noopener noreferrer"
-												className="inline-flex items-center gap-1.5 text-xs font-mono text-accent hover:underline font-medium"
-											>
-												<span>Verify Credential</span>
-												<ExternalLink className="w-3 h-3" />
-											</a>
-										</div>
-									)}
-								</div>
-							))}
-						</div>
-					</section>
-				)}
 
 				{/* Technical Skills Matrix (CMS) */}
 				{skills.length > 0 && (

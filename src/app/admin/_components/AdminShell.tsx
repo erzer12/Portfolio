@@ -2,7 +2,6 @@
 
 import {
 	Briefcase,
-	ChevronDown,
 	ExternalLink,
 	FileText,
 	FolderGit2,
@@ -10,8 +9,6 @@ import {
 	LogOut,
 	Mail,
 	Menu,
-	MessageSquare,
-	Palette,
 	PanelLeftClose,
 	PanelLeftOpen,
 	Share2,
@@ -21,23 +18,10 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { logoutAction } from '@/app/actions';
-import { getPaletteMeta, useTheme } from '@/components/theme/ThemeContext';
-import { ThemeCustomizer } from '@/components/theme/ThemeCustomizer';
-import type {
-	Achievement,
-	Certification,
-	ContactMessage,
-	Education,
-	Experience,
-	FooterLink,
-	Profile,
-	Project,
-	SiteSettings,
-	Skill,
-	Testimonial,
-} from '@/types';
+import { ThemeCustomizerPopover } from '@/components/theme/ThemeCustomizer';
+import type { ContactMessage, Experience, FooterLink, Profile, Project, Skill } from '@/types';
 import { AboutTab } from './AboutTab';
 import { CareerTab } from './CareerTab';
 import { MessagesTab } from './MessagesTab';
@@ -46,18 +30,12 @@ import { ProfileTab } from './ProfileTab';
 import { ProjectsTab } from './ProjectsTab';
 import { SocialsTab } from './SocialsTab';
 import { AdminToastProvider } from './shared/ToastProvider';
-import { TestimonialsTab } from './TestimonialsTab';
 
 type AdminShellProps = {
 	profile: Profile | null;
 	projects: Project[];
 	skills: Skill[];
 	experience: Experience[];
-	education: Education[];
-	certifications: Certification[];
-	achievements: Achievement[];
-	testimonials: Testimonial[];
-	settings: SiteSettings | null;
 	footerLinks: FooterLink[];
 	messages: ContactMessage[];
 };
@@ -76,21 +54,12 @@ export function AdminShell({
 	projects,
 	skills,
 	experience,
-	education,
-	certifications,
-	achievements,
-	testimonials,
-	settings,
 	footerLinks,
 	messages,
 }: AdminShellProps) {
 	const [activeTab, setActiveTab] = useState<string>('Overview');
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 	const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-	const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-	const themePopoverRef = useRef<HTMLDivElement>(null);
-	const { palette } = useTheme();
-	const paletteMeta = getPaletteMeta(palette);
 
 	useEffect(() => {
 		try {
@@ -114,27 +83,8 @@ export function AdminShell({
 		});
 	}
 
-	useEffect(() => {
-		if (!themeMenuOpen) return;
-		function handlePointerDown(e: PointerEvent) {
-			if (themePopoverRef.current && !themePopoverRef.current.contains(e.target as Node)) {
-				setThemeMenuOpen(false);
-			}
-		}
-		function handleKeyDown(e: KeyboardEvent) {
-			if (e.key === 'Escape') setThemeMenuOpen(false);
-		}
-		document.addEventListener('pointerdown', handlePointerDown);
-		window.addEventListener('keydown', handleKeyDown);
-		return () => {
-			document.removeEventListener('pointerdown', handlePointerDown);
-			window.removeEventListener('keydown', handleKeyDown);
-		};
-	}, [themeMenuOpen]);
-
 	const unreadCount = messages.filter((m) => !m.read).length;
-	const pendingTestimonials = testimonials.filter((t) => !t.approved).length;
-	const careerTotal = experience.length + achievements.length + education.length;
+	const careerTotal = experience.length + skills.length;
 
 	const navGroups: Array<{ title: string; items: NavItem[] }> = [
 		{
@@ -172,7 +122,7 @@ export function AdminShell({
 				},
 				{
 					id: 'Career',
-					label: 'Career & Timeline',
+					label: 'Experience & Skills',
 					routeHint: '/experience',
 					icon: Briefcase,
 					badge: careerTotal,
@@ -195,14 +145,6 @@ export function AdminShell({
 					icon: Mail,
 					badge: unreadCount > 0 ? unreadCount : messages.length,
 					highlightBadge: unreadCount > 0,
-				},
-				{
-					id: 'Testimonials',
-					label: 'Testimonials',
-					routeHint: 'Moderation',
-					icon: MessageSquare,
-					badge: pendingTestimonials > 0 ? pendingTestimonials : testimonials.length,
-					highlightBadge: pendingTestimonials > 0,
 				},
 			],
 		},
@@ -450,51 +392,7 @@ export function AdminShell({
 							</div>
 
 							<div className="flex items-center gap-2 sm:gap-3 shrink-0">
-								<div ref={themePopoverRef} className="relative">
-									<button
-										type="button"
-										onClick={() => setThemeMenuOpen((prev) => !prev)}
-										aria-expanded={themeMenuOpen}
-										aria-haspopup="dialog"
-										className="inline-flex items-center gap-2 rounded-lg border border-surface0 bg-base px-2.5 sm:px-3 py-1.5 text-xs text-text hover:border-accent/50 transition-colors"
-									>
-										<Palette className="w-3.5 h-3.5 text-accent" />
-										<span className="hidden sm:inline font-medium">{paletteMeta.name}</span>
-										<span
-											className="w-2.5 h-2.5 rounded-full bg-accent border border-surface1"
-											aria-hidden="true"
-										/>
-										<ChevronDown
-											className={`w-3.5 h-3.5 text-subtext0 transition-transform ${
-												themeMenuOpen ? 'rotate-180' : ''
-											}`}
-										/>
-									</button>
-
-									{themeMenuOpen && (
-										<div
-											role="dialog"
-											aria-label="Theme Customizer"
-											className="absolute right-0 mt-2 w-72 rounded-xl border border-surface0 bg-mantle p-4 shadow-2xl z-50"
-										>
-											<div className="flex items-center justify-between border-b border-surface0 pb-2 mb-3">
-												<span className="text-[11px] font-bold uppercase tracking-wider text-text">
-													Theme &amp; Accent
-												</span>
-												<button
-													type="button"
-													onClick={() => setThemeMenuOpen(false)}
-													aria-label="Close theme customizer"
-													className="p-1 rounded text-subtext0 hover:text-text hover:bg-surface0"
-												>
-													<X className="w-3.5 h-3.5" />
-												</button>
-											</div>
-											<ThemeCustomizer ringOffsetClass="ring-offset-mantle" />
-										</div>
-									)}
-								</div>
-
+								<ThemeCustomizerPopover />
 								<Link
 									href="/"
 									target="_blank"
@@ -515,36 +413,20 @@ export function AdminShell({
 								projects={projects}
 								experience={experience}
 								skills={skills}
-								education={education}
-								certifications={certifications}
-								achievements={achievements}
-								testimonials={testimonials}
 								footerLinks={footerLinks}
 								messages={messages}
 								onNavigateTab={handleSelectTab}
 							/>
 						)}
 
-						{activeTab === 'Profile' && <ProfileTab profile={profile} />}
+						{activeTab === 'Profile' && (
+							<ProfileTab profile={profile} onNavigateTab={handleSelectTab} />
+						)}
 						{activeTab === 'About' && <AboutTab profile={profile} />}
 						{activeTab === 'Projects' && <ProjectsTab initialProjects={projects} />}
-						{activeTab === 'Career' && (
-							<CareerTab
-								experiences={experience}
-								achievements={achievements}
-								education={education}
-								certifications={certifications}
-								skills={skills}
-							/>
-						)}
+						{activeTab === 'Career' && <CareerTab experiences={experience} skills={skills} />}
 						{activeTab === 'Socials' && <SocialsTab profile={profile} links={footerLinks} />}
 						{activeTab === 'Messages' && <MessagesTab messages={messages} />}
-						{activeTab === 'Testimonials' && (
-							<TestimonialsTab
-								testimonials={testimonials}
-								settings={settings ?? { id: 'main', show_testimonials: true }}
-							/>
-						)}
 					</main>
 				</div>
 			</div>

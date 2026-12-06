@@ -11,7 +11,6 @@ export const DEFAULT_AFFILIATIONS: Affiliation[] = [
 		role: 'Frontend Intern',
 		details:
 			'Building reusable frontend components and integrating REST APIs for the MuLearn dashboard, serving 60,000+ members in the developer community.',
-		tags: ['Next.js', 'React', 'TypeScript', 'REST API'],
 		logo_url: '/logos/mulearn.svg',
 		website: 'https://mulearn.org',
 		date_range: 'January 2026 – Present',
