@@ -9,7 +9,7 @@ type MermaidBlockProps = {
 };
 
 export function MermaidBlock({ chart }: MermaidBlockProps) {
-	const { palette } = useTheme();
+	const { palette, accent } = useTheme();
 	const rawId = useId();
 	const safeId = `mermaid-${rawId.replace(/[:]/g, '')}`;
 	const [svg, setSvg] = useState<string | null>(null);
@@ -24,13 +24,22 @@ export function MermaidBlock({ chart }: MermaidBlockProps) {
 				const mermaid = (await import('mermaid')).default;
 				const meta = getPaletteMeta(palette);
 				const isLight = isLightPalette(palette);
+				const computedAccent =
+					typeof window !== 'undefined'
+						? getComputedStyle(document.documentElement)
+								.getPropertyValue(`--color-${accent}`)
+								.trim()
+						: '';
 
 				mermaid.initialize({
 					startOnLoad: false,
 					theme: isLight ? 'default' : 'dark',
 					securityLevel: 'strict',
 					fontFamily: 'var(--font-mono), monospace',
-					themeVariables: meta.mermaid,
+					themeVariables: {
+						...meta.mermaid,
+						lineColor: computedAccent || meta.mermaid.lineColor,
+					},
 				});
 
 				const { svg: renderedSvg } = await mermaid.render(safeId, chart.trim());
@@ -51,7 +60,7 @@ export function MermaidBlock({ chart }: MermaidBlockProps) {
 		return () => {
 			cancelled = true;
 		};
-	}, [chart, palette, safeId]);
+	}, [chart, palette, accent, safeId]);
 
 	return (
 		<div className="my-5 rounded-xl border border-surface0 bg-crust/80 overflow-hidden">

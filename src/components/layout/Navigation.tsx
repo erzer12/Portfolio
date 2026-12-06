@@ -92,10 +92,7 @@ export function MinimalNav({
 							className="border border-surface0 hover:border-accent text-subtext0 hover:text-accent cursor-pointer rounded-md px-3 py-1.5 text-xs flex items-center gap-1.5 transition-all shadow-xs"
 							aria-label="Open theme and navigation settings"
 						>
-							<span
-								className="inline-block w-2.5 h-2.5 rounded-full"
-								style={{ backgroundColor: 'var(--color-accent)' }}
-							/>
+							<span className="inline-block w-2.5 h-2.5 rounded-full bg-accent" />
 							<span>Theme...</span>
 						</button>
 					</div>

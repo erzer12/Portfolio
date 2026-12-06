@@ -51,7 +51,7 @@ function StarRating({ rating }: { rating: number }) {
 				<Star
 					key={star}
 					className={`h-3.5 w-3.5 ${
-						star <= rating ? 'fill-amber-400 text-amber-400' : 'fill-surface1 text-surface1'
+						star <= rating ? 'fill-yellow text-yellow' : 'fill-surface1 text-surface1'
 					}`}
 				/>
 			))}
@@ -249,15 +249,15 @@ export function TestimonialsTab({ testimonials, settings }: Props) {
 
 			{/* Pending Approval Section */}
 			{pending.length > 0 && (
-				<div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 space-y-4">
+				<div className="rounded-2xl border border-yellow/30 bg-yellow/5 p-5 space-y-4">
 					<div className="flex items-center justify-between">
 						<div className="flex items-center gap-2">
-							<Clock className="h-4 w-4 text-amber-400" />
-							<h3 className="text-sm font-semibold text-amber-300">
+							<Clock className="h-4 w-4 text-yellow" />
+							<h3 className="text-sm font-semibold text-yellow">
 								Pending Approvals ({pending.length})
 							</h3>
 						</div>
-						<span className="text-[11px] text-amber-400/80 font-mono">
+						<span className="text-[11px] text-yellow/80 font-mono">
 							Review and publish or discard
 						</span>
 					</div>
@@ -266,7 +266,7 @@ export function TestimonialsTab({ testimonials, settings }: Props) {
 						{pending.map((t) => (
 							<div
 								key={t.id}
-								className="rounded-xl border border-amber-500/20 bg-base/70 p-4 space-y-3"
+								className="rounded-xl border border-yellow/25 bg-base/70 p-4 space-y-3"
 							>
 								<div className="flex items-start justify-between gap-4">
 									<div>
@@ -303,7 +303,7 @@ export function TestimonialsTab({ testimonials, settings }: Props) {
 									</div>
 								</div>
 
-								<div className="relative pl-3 border-l-2 border-amber-500/30 text-xs sm:text-sm text-subtext1 leading-relaxed italic">
+								<div className="relative pl-3 border-l-2 border-yellow/30 text-xs sm:text-sm text-subtext1 leading-relaxed italic">
 									&ldquo;{t.message}&rdquo;
 								</div>
 							</div>

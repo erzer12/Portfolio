@@ -207,15 +207,6 @@
 	--accent: var(--current-accent-color);
 }
 
-/* Contrast text overrides for bright/pastel accents in Latte light mode */
-.latte[data-accent="peach"],
-.latte[data-accent="yellow"],
-.latte[data-accent="rosewater"],
-.latte[data-accent="flamingo"],
-.latte[data-accent="sky"] {
-	--accent-fg: #11111b;
-}
-
 /* Accent attribute selectors for guaranteed cascade propagation */
 [data-accent="rosewater"] {
 	--current-accent-color: var(--color-rosewater);
