@@ -1,34 +1,7 @@
 'use client';
 
-import {
-	closestCenter,
-	DndContext,
-	type DragEndEvent,
-	KeyboardSensor,
-	PointerSensor,
-	useSensor,
-	useSensors,
-} from '@dnd-kit/core';
-import {
-	arrayMove,
-	SortableContext,
-	sortableKeyboardCoordinates,
-	useSortable,
-	verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import {
-	Award,
-	Check,
-	Edit3,
-	ExternalLink,
-	GripVertical,
-	Loader2,
-	Plus,
-	Save,
-	Trash2,
-	X,
-} from 'lucide-react';
+import { Award, ExternalLink, Loader2, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import type React from 'react';
 import { useEffect, useState, useTransition } from 'react';
 import {
 	deleteCertificationAction,
@@ -36,125 +9,57 @@ import {
 	updateCertificationsOrderAction,
 } from '@/app/actions';
 import type { Certification } from '@/types';
+import {
+	AdminCard,
+	AdminField,
+	AdminSectionToolbar,
+	DragHandle,
+	SortableEntityList,
+	SortableRowWrapper,
+} from './shared/AdminPrimitives';
+import { ConfirmDeleteModal } from './shared/ConfirmDeleteModal';
+import { useAdminToast } from './shared/ToastProvider';
 
-type Props = { certifications: Certification[] };
+type Props = {
+	certifications: Certification[];
+	onItemsChange?: (items: Certification[]) => void;
+};
 
 const EMPTY: Partial<Certification> = {
 	name: '',
 	issuer: '',
 	date: '',
 	link: '',
-	credly_id: '',
-	order: 0,
 };
 
-function SortableCertificationItem({
-	cert,
-	onEdit,
-	onDelete,
-}: {
-	cert: Certification;
-	onEdit: (cert: Certification) => void;
-	onDelete: (id: string) => void;
-}) {
-	const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: cert.id });
-	const style = { transform: CSS.Transform.toString(transform), transition };
-
-	return (
-		<div
-			ref={setNodeRef}
-			style={style}
-			className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-surface0 bg-base/50 p-4 hover:border-surface1 hover:bg-base/80 transition-all group"
-		>
-			<div className="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
-				<div
-					{...attributes}
-					{...listeners}
-					className="cursor-grab text-surface2 group-hover:text-accent active:cursor-grabbing p-1 -ml-1 rounded transition-colors"
-					title="Drag to reorder"
-				>
-					<GripVertical className="w-4 h-4" />
-				</div>
-
-				<div className="w-10 h-10 rounded-lg bg-surface0 border border-surface1 flex items-center justify-center text-accent shrink-0">
-					<Award className="w-5 h-5" />
-				</div>
-
-				<div className="flex-1 min-w-0 space-y-1">
-					<h4 className="text-sm font-bold text-text truncate">{cert.name}</h4>
-					<p className="text-xs text-subtext0 font-sans">
-						<span className="font-semibold text-text">{cert.issuer}</span>
-						{cert.date && (
-							<>
-								<span className="text-surface2 mx-1.5">•</span>
-								<span>{cert.date}</span>
-							</>
-						)}
-					</p>
-				</div>
-			</div>
-
-			<div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-				{cert.link && (
-					<a
-						href={cert.link}
-						target="_blank"
-						rel="noreferrer"
-						className="p-2 rounded-lg border border-surface0 hover:border-accent text-subtext0 hover:text-accent hover:bg-surface0/30 transition-colors"
-						title="Verify credential"
-					>
-						<ExternalLink className="w-3.5 h-3.5" />
-					</a>
-				)}
-				<button
-					type="button"
-					onClick={() => onEdit(cert)}
-					className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-surface1 bg-surface0/60 text-xs font-bold text-text hover:text-accent hover:border-accent transition-all"
-				>
-					<Edit3 className="w-3.5 h-3.5" />
-					<span>Edit</span>
-				</button>
-				<button
-					type="button"
-					onClick={() => onDelete(cert.id)}
-					className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red/30 bg-red/10 text-xs font-bold text-red hover:bg-red/20 transition-all"
-				>
-					<Trash2 className="w-3.5 h-3.5" />
-					<span>Delete</span>
-				</button>
-			</div>
-		</div>
-	);
-}
-
-export function CertificationsTab({ certifications }: Props) {
+export function CertificationsTab({ certifications, onItemsChange }: Props) {
+	const { showToast } = useAdminToast();
 	const [items, setItems] = useState(certifications);
 	const [editing, setEditing] = useState<Partial<Certification> | null>(null);
+	const [deleteTarget, setDeleteTarget] = useState<Certification | null>(null);
 	const [isPending, startTransition] = useTransition();
-	const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
 	useEffect(() => {
 		setItems(certifications);
 	}, [certifications]);
 
-	const sensors = useSensors(
-		useSensor(PointerSensor),
-		useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-	);
+	function syncItems(next: Certification[]) {
+		setItems(next);
+		onItemsChange?.(next);
+	}
 
-	function handleDragEnd(event: DragEndEvent) {
-		const { active, over } = event;
-		if (over && active.id !== over.id) {
-			const oldIndex = items.findIndex((i) => i.id === active.id);
-			const newIndex = items.findIndex((i) => i.id === over.id);
-			const newItems = arrayMove(items, oldIndex, newIndex);
-			setItems(newItems);
-
-			const updates = newItems.map((item, index) => ({ id: item.id, order: index }));
-			startTransition(() => {
-				updateCertificationsOrderAction(updates);
-			});
-		}
+	function handleReorder(newItems: Certification[]) {
+		syncItems(newItems);
+		startTransition(async () => {
+			try {
+				await updateCertificationsOrderAction(
+					newItems.map((item, index) => ({ id: item.id, order: index })),
+				);
+				showToast('Certifications order saved.', 'success');
+			} catch {
+				showToast('Failed to update certifications order.', 'error');
+			}
+		});
 	}
 
 	function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -167,199 +72,232 @@ export function CertificationsTab({ certifications }: Props) {
 	function handleSave(e: React.FormEvent) {
 		e.preventDefault();
 		if (!editing) return;
-		setMsg(null);
 		startTransition(async () => {
 			try {
 				await saveCertificationAction(editing);
-				setMsg({ text: 'Certification saved and published.', type: 'success' });
+				showToast('Certification saved and published.', 'success');
+				if (editing.id) {
+					syncItems(
+						items.map((item) =>
+							item.id === editing.id ? ({ ...item, ...editing } as Certification) : item,
+						),
+					);
+				} else {
+					syncItems([
+						...items,
+						{
+							id: `temp-${Date.now()}`,
+							name: editing.name || '',
+							issuer: editing.issuer || '',
+							date: editing.date || '',
+							link: editing.link || '',
+							credly_id: editing.credly_id || '',
+							order: editing.order ?? items.length,
+						},
+					]);
+				}
 				setEditing(null);
 			} catch {
-				setMsg({ text: 'Error saving certification.', type: 'error' });
+				showToast('Error saving certification.', 'error');
 			}
 		});
 	}
 
-	function handleDelete(id: string) {
-		if (!confirm('Are you sure you want to delete this certification?')) return;
+	function handleConfirmDelete() {
+		if (!deleteTarget) return;
+		const targetId = deleteTarget.id;
 		startTransition(async () => {
-			await deleteCertificationAction(id);
-			setMsg({ text: 'Certification deleted.', type: 'success' });
+			try {
+				await deleteCertificationAction(targetId);
+				syncItems(items.filter((i) => i.id !== targetId));
+				if (editing?.id === targetId) setEditing(null);
+				setDeleteTarget(null);
+				showToast('Certification deleted.', 'success');
+			} catch {
+				showToast('Failed to delete certification.', 'error');
+			}
 		});
 	}
 
 	return (
-		<div className="space-y-8 font-mono">
-			{/* Top action header */}
-			<div className="flex flex-wrap items-center justify-between gap-4 border-b border-surface0/80 pb-5">
-				<div className="flex items-center gap-3">
+		<div className="space-y-6 font-mono">
+			<AdminSectionToolbar
+				icon={<Award className="w-4 h-4" />}
+				title="Licenses & Certifications"
+				count={items.length}
+				actions={
 					<button
 						type="button"
-						onClick={() => {
-							setEditing({ ...EMPTY, order: items.length });
-							setMsg(null);
-						}}
-						className="inline-flex items-center gap-2 cursor-pointer rounded-xl bg-accent px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-accent-fg hover:brightness-110 active:scale-[0.98] transition-all shadow-md shadow-accent/10"
+						onClick={() => setEditing({ ...EMPTY, order: items.length })}
+						className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-accent-fg hover:brightness-110 active:scale-[0.98] transition-all"
 					>
-						<Plus className="w-4 h-4" />
+						<Plus className="w-3.5 h-3.5" />
 						<span>New Certificate</span>
 					</button>
+				}
+			/>
 
-					<span className="text-xs text-subtext0">
-						{items.length} {items.length === 1 ? 'certificate' : 'certificates'} recorded
-					</span>
-				</div>
-			</div>
-
-			{/* Status Banner */}
-			{msg && (
-				<div
-					className={`flex items-center gap-2 p-3 rounded-xl border text-xs font-semibold ${
-						msg.type === 'success'
-							? 'border-green/40 bg-green/10 text-green'
-							: 'border-red/40 bg-red/10 text-red'
-					}`}
-				>
-					{msg.type === 'success' ? <Check className="w-4 h-4" /> : null}
-					<span>{msg.text}</span>
-				</div>
-			)}
-
-			{/* Certification Editor Form */}
 			{editing && (
-				<form
-					onSubmit={handleSave}
-					className="rounded-2xl border border-accent/40 bg-base/80 p-6 space-y-6 shadow-2xl relative"
-				>
-					<div className="flex items-center justify-between border-b border-surface0/80 pb-4">
-						<div className="flex items-center gap-2">
-							<Award className="w-5 h-5 text-accent" />
-							<h3 className="text-sm font-bold text-text uppercase tracking-wider">
-								{editing.id ? 'Edit Certificate' : 'Create New Certificate'}
-							</h3>
+				<form onSubmit={handleSave}>
+					<AdminCard className="p-5 sm:p-6 space-y-5 border-accent/40">
+						<div className="flex items-center justify-between border-b border-surface0/80 pb-4">
+							<div className="flex items-center gap-2">
+								<Award className="w-4 h-4 text-accent" />
+								<h3 className="text-sm font-bold text-text uppercase tracking-wider">
+									{editing.id ? 'Edit Certificate' : 'Create New Certificate'}
+								</h3>
+							</div>
+							<button
+								type="button"
+								onClick={() => setEditing(null)}
+								aria-label="Close certification editor"
+								className="p-1.5 rounded-lg text-subtext0 hover:text-text hover:bg-surface0 transition-colors"
+							>
+								<X className="w-4 h-4" />
+							</button>
 						</div>
-						<button
-							type="button"
-							onClick={() => setEditing(null)}
-							className="p-1 rounded-lg text-subtext0 hover:text-text hover:bg-surface0"
-						>
-							<X className="w-4 h-4" />
-						</button>
-					</div>
 
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-						<Field id="cert-name" label="Certificate Name *">
-							<input
-								id="cert-name"
-								name="name"
-								required
-								value={editing.name ?? ''}
-								onChange={handleChange}
-								placeholder="Deep Learning Specialization"
-								className="admin-input-modern"
-							/>
-						</Field>
+						<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+							<AdminField id="cert-name" label="Certificate Name *">
+								<input
+									id="cert-name"
+									name="name"
+									required
+									value={editing.name ?? ''}
+									onChange={handleChange}
+									placeholder="Deep Learning Specialization"
+									className="admin-input-modern"
+								/>
+							</AdminField>
 
-						<Field id="cert-issuer" label="Issuing Organization *">
-							<input
-								id="cert-issuer"
-								name="issuer"
-								required
-								value={editing.issuer ?? ''}
-								onChange={handleChange}
-								placeholder="DeepLearning.AI / Coursera"
-								className="admin-input-modern"
-							/>
-						</Field>
+							<AdminField id="cert-issuer" label="Issuing Organization *">
+								<input
+									id="cert-issuer"
+									name="issuer"
+									required
+									value={editing.issuer ?? ''}
+									onChange={handleChange}
+									placeholder="DeepLearning.AI / Coursera"
+									className="admin-input-modern"
+								/>
+							</AdminField>
 
-						<Field id="cert-date" label="Issue Date">
-							<input
-								id="cert-date"
-								name="date"
-								value={editing.date ?? ''}
-								onChange={handleChange}
-								placeholder="Dec 2024"
-								className="admin-input-modern"
-							/>
-						</Field>
+							<AdminField id="cert-date" label="Issue Date">
+								<input
+									id="cert-date"
+									name="date"
+									value={editing.date ?? ''}
+									onChange={handleChange}
+									placeholder="Dec 2024"
+									className="admin-input-modern"
+								/>
+							</AdminField>
 
-						<Field id="cert-link" label="Verification / Badge Link">
-							<input
-								id="cert-link"
-								name="link"
-								value={editing.link ?? ''}
-								onChange={handleChange}
-								placeholder="https://coursera.org/verify/..."
-								className="admin-input-modern"
-							/>
-						</Field>
-					</div>
+							<AdminField id="cert-link" label="Verification / Badge Link">
+								<input
+									id="cert-link"
+									name="link"
+									value={editing.link ?? ''}
+									onChange={handleChange}
+									placeholder="https://coursera.org/verify/..."
+									className="admin-input-modern"
+								/>
+							</AdminField>
+						</div>
 
-					<div className="flex items-center justify-end gap-3 pt-4 border-t border-surface0/80">
-						<button
-							type="button"
-							onClick={() => setEditing(null)}
-							className="cursor-pointer px-4 py-2 rounded-xl border border-surface1 text-xs font-bold text-subtext0 hover:text-text hover:bg-surface0 transition-all"
-						>
-							Cancel
-						</button>
-						<button
-							type="submit"
-							disabled={isPending}
-							className="inline-flex items-center gap-2 cursor-pointer rounded-xl bg-accent px-5 py-2 text-xs font-bold uppercase tracking-wider text-accent-fg hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-50"
-						>
-							{isPending ? (
-								<Loader2 className="w-4 h-4 animate-spin" />
-							) : (
-								<Save className="w-4 h-4" />
-							)}
-							<span>Save Certificate</span>
-						</button>
-					</div>
+						<div className="flex items-center justify-end gap-2 pt-4 border-t border-surface0/80">
+							<button
+								type="button"
+								onClick={() => setEditing(null)}
+								className="px-4 py-2 rounded-lg border border-surface0 text-xs font-medium text-subtext0 hover:text-text hover:bg-surface0/40 transition-colors"
+							>
+								Cancel
+							</button>
+							<button
+								type="submit"
+								disabled={isPending}
+								className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-xs font-semibold text-accent-fg hover:brightness-110 transition-all disabled:opacity-50"
+							>
+								{isPending ? (
+									<Loader2 className="w-3.5 h-3.5 animate-spin" />
+								) : (
+									<Save className="w-3.5 h-3.5" />
+								)}
+								<span>Save Certificate</span>
+							</button>
+						</div>
+					</AdminCard>
 				</form>
 			)}
 
-			{/* Sortable List */}
-			<div className="space-y-3">
-				<p className="text-[11px] uppercase tracking-widest text-subtext0 font-semibold">
-					Drag items to reorder priority
-				</p>
-				<DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-					<SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-						<div className="space-y-2.5">
-							{items.map((cert) => (
-								<SortableCertificationItem
-									key={cert.id}
-									cert={cert}
-									onEdit={(cert) => {
-										setEditing(cert);
-										setMsg(null);
-									}}
-									onDelete={handleDelete}
-								/>
-							))}
-							{items.length === 0 && (
-								<div className="text-center p-8 rounded-xl border border-dashed border-surface1 text-subtext0 text-xs">
-									No certifications found. Click &quot;New Certificate&quot; above.
+			<SortableEntityList
+				items={items}
+				onReorder={handleReorder}
+				emptyText="No certifications found. Click New Certificate above."
+				renderItem={(cert) => (
+					<SortableRowWrapper key={cert.id} id={cert.id}>
+						{({ attributes, listeners }) => (
+							<>
+								<div className="flex items-center gap-3 min-w-0 flex-1">
+									<DragHandle attributes={attributes} listeners={listeners} />
+									<div className="min-w-0 space-y-1">
+										<h4 className="text-sm font-bold text-text truncate">{cert.name}</h4>
+										<p className="text-xs text-subtext0 font-sans">
+											<span className="font-semibold text-subtext1">{cert.issuer}</span>
+											{cert.date && (
+												<>
+													<span className="text-surface2 mx-1.5">•</span>
+													<span>{cert.date}</span>
+												</>
+											)}
+										</p>
+									</div>
 								</div>
-							)}
-						</div>
-					</SortableContext>
-				</DndContext>
-			</div>
-		</div>
-	);
-}
 
-function Field({ id, label, children }: { id?: string; label: string; children: React.ReactNode }) {
-	return (
-		<div className="space-y-1.5 text-left">
-			<label
-				htmlFor={id}
-				className="block text-[11px] font-bold uppercase tracking-wider text-subtext0"
-			>
-				{label}
-			</label>
-			{children}
+								<div className="flex items-center gap-1 shrink-0">
+									{cert.link && (
+										<a
+											href={cert.link}
+											target="_blank"
+											rel="noreferrer"
+											aria-label="Verify credential"
+											className="p-2 rounded-lg text-subtext0 hover:text-accent hover:bg-surface0/40 transition-colors"
+										>
+											<ExternalLink className="w-3.5 h-3.5" />
+										</a>
+									)}
+									<button
+										type="button"
+										onClick={() => setEditing(cert)}
+										aria-label={`Edit ${cert.name}`}
+										className="p-2 rounded-lg text-subtext0 hover:text-accent hover:bg-accent/10 transition-colors"
+									>
+										<Pencil className="w-4 h-4" />
+									</button>
+									<button
+										type="button"
+										onClick={() => setDeleteTarget(cert)}
+										aria-label={`Delete ${cert.name}`}
+										className="p-2 rounded-lg text-subtext0 hover:text-red hover:bg-red/10 transition-colors"
+									>
+										<Trash2 className="w-4 h-4" />
+									</button>
+								</div>
+							</>
+						)}
+					</SortableRowWrapper>
+				)}
+			/>
+
+			<ConfirmDeleteModal
+				open={Boolean(deleteTarget)}
+				title="Delete Certificate"
+				itemName={deleteTarget?.name}
+				description="This permanently removes this certification from your portfolio."
+				isDeleting={isPending}
+				onCancel={() => setDeleteTarget(null)}
+				onConfirm={handleConfirmDelete}
+			/>
 		</div>
 	);
 }

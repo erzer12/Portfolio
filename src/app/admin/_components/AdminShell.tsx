@@ -1,29 +1,30 @@
 'use client';
 
 import {
-	Award,
 	Briefcase,
-	Code2,
+	ChevronDown,
 	ExternalLink,
 	FileText,
 	FolderGit2,
-	GraduationCap,
-	Inbox,
-	Link2,
+	LayoutDashboard,
 	LogOut,
+	Mail,
 	Menu,
 	MessageSquare,
-	Sparkles,
-	Trophy,
+	Palette,
+	PanelLeftClose,
+	PanelLeftOpen,
+	Share2,
+	Terminal,
 	User,
 	X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { logoutAction } from '@/app/actions';
-import { ThemeToggle } from '@/components/theme/ThemeToggle';
-import { extractGithubUsername } from '@/lib/github';
-
+import { getPaletteMeta, useTheme } from '@/components/theme/ThemeContext';
+import { ThemeCustomizer } from '@/components/theme/ThemeCustomizer';
 import type {
 	Achievement,
 	Certification,
@@ -38,34 +39,16 @@ import type {
 	Testimonial,
 } from '@/types';
 import { AboutTab } from './AboutTab';
-import { AchievementsTab } from './AchievementsTab';
-import { CertificationsTab } from './CertificationsTab';
-import { EducationTab } from './EducationTab';
-import { ExperienceTab } from './ExperienceTab';
-import { FooterLinksTab } from './FooterLinksTab';
+import { CareerTab } from './CareerTab';
 import { MessagesTab } from './MessagesTab';
+import { OverviewTab } from './OverviewTab';
 import { ProfileTab } from './ProfileTab';
 import { ProjectsTab } from './ProjectsTab';
-import { SkillsTab } from './SkillsTab';
+import { SocialsTab } from './SocialsTab';
+import { AdminToastProvider } from './shared/ToastProvider';
 import { TestimonialsTab } from './TestimonialsTab';
 
-export const TABS = [
-	'Profile',
-	'About',
-	'Projects',
-	'Experience',
-	'Skills',
-	'Education',
-	'Certifications',
-	'Achievements',
-	'Messages',
-	'Testimonials',
-	'Footer Links',
-] as const;
-
-export type Tab = (typeof TABS)[number];
-
-type Props = {
+type AdminShellProps = {
 	profile: Profile | null;
 	projects: Project[];
 	skills: Skill[];
@@ -74,9 +57,18 @@ type Props = {
 	certifications: Certification[];
 	achievements: Achievement[];
 	testimonials: Testimonial[];
-	settings: SiteSettings;
+	settings: SiteSettings | null;
 	footerLinks: FooterLink[];
 	messages: ContactMessage[];
+};
+
+type NavItem = {
+	id: string;
+	label: string;
+	routeHint?: string;
+	icon: React.ComponentType<{ className?: string }>;
+	badge?: number;
+	highlightBadge?: boolean;
 };
 
 export function AdminShell({
@@ -91,249 +83,274 @@ export function AdminShell({
 	settings,
 	footerLinks,
 	messages,
-}: Props) {
-	const [activeTab, setActiveTab] = useState<Tab>('Profile');
-	const [sidebarOpen, setSidebarOpen] = useState(false);
+}: AdminShellProps) {
+	const [activeTab, setActiveTab] = useState<string>('Overview');
+	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+	const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+	const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+	const themePopoverRef = useRef<HTMLDivElement>(null);
+	const { palette } = useTheme();
+	const paletteMeta = getPaletteMeta(palette);
 
-	const unreadMessagesCount = messages ? messages.filter((m) => !m.read).length : 0;
+	useEffect(() => {
+		try {
+			if (localStorage.getItem('admin-sidebar-collapsed') === 'true') {
+				setSidebarCollapsed(true);
+			}
+		} catch {
+			// ignore storage errors
+		}
+	}, []);
 
-	const NAV_SECTIONS = [
+	function handleToggleSidebar() {
+		setSidebarCollapsed((prev) => {
+			const next = !prev;
+			try {
+				localStorage.setItem('admin-sidebar-collapsed', String(next));
+			} catch {
+				// ignore storage errors
+			}
+			return next;
+		});
+	}
+
+	useEffect(() => {
+		if (!themeMenuOpen) return;
+		function handlePointerDown(e: PointerEvent) {
+			if (themePopoverRef.current && !themePopoverRef.current.contains(e.target as Node)) {
+				setThemeMenuOpen(false);
+			}
+		}
+		function handleKeyDown(e: KeyboardEvent) {
+			if (e.key === 'Escape') setThemeMenuOpen(false);
+		}
+		document.addEventListener('pointerdown', handlePointerDown);
+		window.addEventListener('keydown', handleKeyDown);
+		return () => {
+			document.removeEventListener('pointerdown', handlePointerDown);
+			window.removeEventListener('keydown', handleKeyDown);
+		};
+	}, [themeMenuOpen]);
+
+	const unreadCount = messages.filter((m) => !m.read).length;
+	const pendingTestimonials = testimonials.filter((t) => !t.approved).length;
+	const careerTotal = experience.length + achievements.length + education.length;
+
+	const navGroups: Array<{ title: string; items: NavItem[] }> = [
 		{
-			group: 'Overview',
+			title: 'Workspace',
 			items: [
-				{ id: 'Profile' as Tab, label: 'Profile & Bio', icon: User, count: null },
-				{ id: 'About' as Tab, label: 'About Page', icon: FileText, count: null },
+				{
+					id: 'Overview',
+					label: 'Overview',
+					routeHint: 'CMS Home',
+					icon: LayoutDashboard,
+				},
 			],
 		},
 		{
-			group: 'Portfolio Content',
+			title: 'Pages & Content',
 			items: [
 				{
-					id: 'Projects' as Tab,
+					id: 'Profile',
+					label: 'Hero & Identity',
+					routeHint: '/',
+					icon: User,
+				},
+				{
+					id: 'About',
+					label: 'About Page',
+					routeHint: '/about',
+					icon: FileText,
+				},
+				{
+					id: 'Projects',
 					label: 'Projects',
+					routeHint: '/projects',
 					icon: FolderGit2,
-					count: projects?.length ?? 0,
+					badge: projects.length,
 				},
 				{
-					id: 'Experience' as Tab,
-					label: 'Experience',
+					id: 'Career',
+					label: 'Career & Timeline',
+					routeHint: '/experience',
 					icon: Briefcase,
-					count: experience?.length ?? 0,
+					badge: careerTotal,
 				},
 				{
-					id: 'Skills' as Tab,
-					label: 'Skills Stack',
-					icon: Code2,
-					count: skills?.length ?? 0,
-				},
-			],
-		},
-		{
-			group: 'Credentials',
-			items: [
-				{
-					id: 'Education' as Tab,
-					label: 'Education',
-					icon: GraduationCap,
-					count: education?.length ?? 0,
-				},
-				{
-					id: 'Certifications' as Tab,
-					label: 'Certificates',
-					icon: Award,
-					count: certifications?.length ?? 0,
-				},
-				{
-					id: 'Achievements' as Tab,
-					label: 'Achievements',
-					icon: Trophy,
-					count: achievements?.length ?? 0,
+					id: 'Socials',
+					label: 'Socials & Links',
+					routeHint: '/socials',
+					icon: Share2,
 				},
 			],
 		},
 		{
-			group: 'Engagement & System',
+			title: 'Engagement',
 			items: [
 				{
-					id: 'Messages' as Tab,
-					label: 'Inbox Messages',
-					icon: Inbox,
-					count: unreadMessagesCount > 0 ? unreadMessagesCount : null,
-					badgeVariant: unreadMessagesCount > 0 ? 'accent' : 'subtle',
+					id: 'Messages',
+					label: 'Inbox',
+					routeHint: '/contact',
+					icon: Mail,
+					badge: unreadCount > 0 ? unreadCount : messages.length,
+					highlightBadge: unreadCount > 0,
 				},
 				{
-					id: 'Testimonials' as Tab,
+					id: 'Testimonials',
 					label: 'Testimonials',
+					routeHint: 'Moderation',
 					icon: MessageSquare,
-					count: testimonials?.length ?? 0,
-				},
-				{
-					id: 'Footer Links' as Tab,
-					label: 'Footer Links',
-					icon: Link2,
-					count: footerLinks?.length ?? 0,
+					badge: pendingTestimonials > 0 ? pendingTestimonials : testimonials.length,
+					highlightBadge: pendingTestimonials > 0,
 				},
 			],
 		},
 	];
 
-	const TAB_DESCRIPTIONS: Record<Tab, { title: string; subtitle: string }> = {
-		Profile: {
-			title: 'Personal & Profile Information',
-			subtitle:
-				'Edit your public identity, bio tagline, contact coordinates, and resume download link.',
-		},
-		About: {
-			title: 'About Page (/about)',
-			subtitle:
-				'Customize your About Me heading, portrait photo, multi-paragraph bio narrative, and extra photo sections.',
-		},
-		Projects: {
-			title: 'Projects & Case Studies',
-			subtitle:
-				'Manage production apps, experiments, tech stacks, live links, and media for dedicated project pages.',
-		},
-		Experience: {
-			title: 'Professional Experience & Roles',
-			subtitle:
-				'Add positions, employment history, bullet point accomplishments, and relevant technologies.',
-		},
-		Skills: {
-			title: 'Skills & Technical Proficiencies',
-			subtitle:
-				'Organize tech capabilities, frameworks, and programming languages into clean categories.',
-		},
-		Education: {
-			title: 'Academic Education & Degrees',
-			subtitle: 'Manage universities, degrees, academic timelines, and highlights.',
-		},
-		Certifications: {
-			title: 'Professional Certifications',
-			subtitle:
-				'Track industry certificates, credentials, issuing organizations, and verification links.',
-		},
-		Achievements: {
-			title: 'Honors & Recognitions',
-			subtitle:
-				'Showcase hackathon achievements, NASA Space Apps nominations, and competitive awards.',
-		},
-		Messages: {
-			title: 'Contact Form Inbox',
-			subtitle:
-				'View incoming messages from your portfolio contact form, track status, and respond.',
-		},
-		Testimonials: {
-			title: 'Endorsements & Testimonials',
-			subtitle: 'Review feedback, peer recommendations, and manage client testimonials visibility.',
-		},
-		'Footer Links': {
-			title: 'External Navigation Links',
-			subtitle:
-				'Organize categorized coding, AI, and credential links shown inside the navigation drawer.',
-		},
-	};
+	const activeMeta =
+		navGroups.flatMap((g) => g.items).find((item) => item.id === activeTab) ??
+		navGroups[0].items[0];
 
-	return (
-		<div className="min-h-screen flex flex-col md:flex-row bg-base text-text">
-			{/* Mobile Top Header */}
-			<div className="md:hidden flex items-center justify-between border-b border-surface0/80 bg-mantle px-4 py-3 sticky top-0 z-30">
-				<div className="flex items-center gap-2">
-					<button
-						type="button"
-						onClick={() => setSidebarOpen(!sidebarOpen)}
-						className="p-1.5 rounded-lg border border-surface0 text-subtext0 hover:text-text hover:bg-surface0/40"
-					>
-						{sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-					</button>
-					<span className="font-bold text-sm tracking-tight text-accent">CMS Console</span>
-				</div>
-				<div className="flex items-center gap-2">
-					<ThemeToggle showLabel={false} />
-					<Link
-						href="/"
-						target="_blank"
-						className="inline-flex items-center gap-1 text-xs text-subtext0 hover:text-accent"
-					>
-						<span>Site</span>
-						<ExternalLink className="w-3 h-3" />
-					</Link>
-				</div>
-			</div>
+	function handleSelectTab(tabId: string) {
+		setActiveTab(tabId);
+		setMobileMenuOpen(false);
+	}
 
-			{/* Left Sidebar */}
-			<aside
-				className={`fixed inset-y-0 left-0 z-40 w-64 md:w-72 bg-mantle border-r border-surface0/80 flex flex-col justify-between transition-transform duration-200 md:static md:translate-x-0 ${
-					sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-				}`}
-			>
-				{/* Top Branding */}
-				<div className="p-5 border-b border-surface0/80 space-y-3">
-					<div className="flex items-center justify-between">
-						<div className="flex items-center gap-2">
-							<span className="flex h-6 w-6 items-center justify-center rounded-md bg-accent text-accent-fg font-bold text-xs">
-								HP
-							</span>
-							<span className="font-bold text-sm tracking-tight text-text">Control Center</span>
-						</div>
-						<span className="flex items-center gap-1.5 text-[10px] text-green border border-green/30 bg-green/10 px-2 py-0.5 rounded-full font-semibold">
-							<span className="h-1.5 w-1.5 rounded-full bg-green animate-pulse" />
-							Online
-						</span>
-					</div>
-
-					<div className="flex items-center justify-between text-xs text-subtext0 pt-1">
-						<Link
-							href="/"
-							className="inline-flex items-center gap-1.5 text-xs text-accent hover:underline transition-colors"
+	function renderSidebar(isCollapsed: boolean) {
+		return (
+			<div className="flex flex-col h-full">
+				{/* Brand Header */}
+				<div
+					className={`flex items-center border-b border-surface0 h-16 ${
+						isCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-4'
+					}`}
+				>
+					{isCollapsed ? (
+						<button
+							type="button"
+							onClick={handleToggleSidebar}
+							aria-label="Expand sidebar"
+							title="Expand sidebar"
+							className="p-2 rounded-lg border border-surface1 bg-base text-accent hover:border-accent/60 transition-colors"
 						>
-							<span>View Public Site</span>
-							<ExternalLink className="w-3 h-3" />
-						</Link>
-						<span className="text-[11px] text-surface2">v2.4</span>
-					</div>
+							<PanelLeftOpen className="w-4 h-4" />
+						</button>
+					) : (
+						<>
+							<button
+								type="button"
+								onClick={() => handleSelectTab('Overview')}
+								title="Portfolio CMS Overview"
+								className="flex items-center gap-2.5 text-left group"
+							>
+								<div className="w-8 h-8 rounded-lg border border-surface0 bg-base flex items-center justify-center text-accent group-hover:border-accent/50 transition-colors shrink-0">
+									<Terminal className="w-4 h-4" />
+								</div>
+								<div>
+									<div className="text-xs font-bold tracking-wider uppercase text-text">
+										Portfolio CMS
+									</div>
+									<div className="text-[10px] text-subtext0 truncate max-w-[140px]">
+										{profile?.name || 'Admin Studio'}
+									</div>
+								</div>
+							</button>
+
+							<div className="flex items-center gap-1 shrink-0">
+								<button
+									type="button"
+									onClick={handleToggleSidebar}
+									aria-label="Retract sidebar"
+									title="Retract sidebar"
+									className="hidden md:inline-flex p-1.5 rounded-lg border border-surface1 bg-base text-text hover:text-accent hover:border-accent/60 transition-colors"
+								>
+									<PanelLeftClose className="w-4 h-4" />
+								</button>
+								<button
+									type="button"
+									onClick={() => setMobileMenuOpen(false)}
+									aria-label="Close navigation menu"
+									className="md:hidden p-1.5 rounded-lg text-subtext0 hover:text-text hover:bg-surface0 transition-colors"
+								>
+									<X className="w-4 h-4" />
+								</button>
+							</div>
+						</>
+					)}
 				</div>
 
-				{/* Nav Menu Groups */}
-				<nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6 no-scrollbar">
-					{NAV_SECTIONS.map((section) => (
-						<div key={section.group} className="space-y-1">
-							<h3 className="px-3 text-[10px] font-bold uppercase tracking-widest text-subtext0/60">
-								{section.group}
-							</h3>
-							<div className="space-y-0.5 pt-1">
-								{section.items.map((item) => {
+				{/* Grouped Navigation */}
+				<nav
+					className={`flex-1 overflow-y-auto py-4 ${
+						isCollapsed ? 'px-2 space-y-4' : 'px-3 space-y-6'
+					}`}
+				>
+					{navGroups.map((group, groupIdx) => (
+						<div key={group.title} className="space-y-1.5">
+							{isCollapsed ? (
+								groupIdx > 0 && <hr className="border-surface0 mx-1 my-2" />
+							) : (
+								<div className="px-2.5 text-[10px] font-bold uppercase tracking-widest text-overlay1">
+									{group.title}
+								</div>
+							)}
+							<div className="space-y-1">
+								{group.items.map((item) => {
 									const Icon = item.icon;
 									const isActive = activeTab === item.id;
+									const tooltip = item.routeHint ? `${item.label} (${item.routeHint})` : item.label;
 									return (
 										<button
 											key={item.id}
 											type="button"
-											onClick={() => {
-												setActiveTab(item.id);
-												setSidebarOpen(false);
-											}}
-											className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all ${
+											onClick={() => handleSelectTab(item.id)}
+											title={isCollapsed ? tooltip : undefined}
+											aria-label={isCollapsed ? tooltip : undefined}
+											className={`relative w-full flex items-center rounded-lg text-xs transition-colors ${
+												isCollapsed ? 'justify-center p-2.5' : 'justify-between gap-2 px-2.5 py-2'
+											} ${
 												isActive
-													? 'bg-surface0/90 text-accent font-bold shadow-sm border border-surface1/60'
-													: 'text-subtext0 hover:text-text hover:bg-surface0/30'
+													? 'bg-base text-accent border border-surface0 shadow-sm font-semibold'
+													: 'text-subtext1 hover:text-text hover:bg-surface0/40 border border-transparent'
 											}`}
 										>
-											<div className="flex items-center gap-2.5">
-												<Icon className={`w-4 h-4 ${isActive ? 'text-accent' : 'text-subtext0'}`} />
-												<span>{item.label}</span>
+											<div className="flex items-center gap-2.5 min-w-0">
+												<Icon
+													className={`w-4 h-4 shrink-0 ${
+														isActive ? 'text-accent' : 'text-subtext0'
+													}`}
+												/>
+												{!isCollapsed && (
+													<div className="text-left truncate">
+														<div className="truncate">{item.label}</div>
+														{item.routeHint && (
+															<div className="text-[10px] text-overlay1 font-normal truncate">
+																{item.routeHint}
+															</div>
+														)}
+													</div>
+												)}
 											</div>
 
-											{item.count !== null && item.count !== undefined && (
+											{isCollapsed && item.highlightBadge && (
 												<span
-													className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-														item.badgeVariant === 'accent'
-															? 'bg-accent text-accent-fg font-bold animate-bounce'
+													className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent"
+													aria-hidden="true"
+												/>
+											)}
+
+											{!isCollapsed && typeof item.badge === 'number' && (
+												<span
+													className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${
+														item.highlightBadge
+															? 'bg-accent text-accent-fg'
 															: isActive
-																? 'bg-surface1 text-text'
-																: 'bg-surface0/60 text-subtext0'
+																? 'bg-accent/15 text-accent'
+																: 'bg-surface0 text-subtext0'
 													}`}
 												>
-													{item.count}
+													{item.badge}
 												</span>
 											)}
 										</button>
@@ -344,95 +361,193 @@ export function AdminShell({
 					))}
 				</nav>
 
-				{/* Sidebar Footer */}
-				<div className="p-4 border-t border-surface0/80 bg-crust/50 flex items-center justify-between gap-2">
-					<div className="flex items-center gap-2 overflow-hidden">
-						<div className="w-8 h-8 rounded-full bg-surface0 border border-surface1 flex items-center justify-center text-xs font-bold text-accent shrink-0">
-							HP
-						</div>
-						<div className="truncate text-left">
-							<p className="text-xs font-bold text-text truncate">
-								{profile?.name || 'Administrator'}
-							</p>
-							<p className="text-[10px] text-subtext0 truncate">Connected via Supabase</p>
-						</div>
-					</div>
+				{/* Bottom Quick Links & Logout */}
+				<div className={`border-t border-surface0 space-y-2 ${isCollapsed ? 'p-2' : 'p-3'}`}>
+					<Link
+						href="/"
+						target="_blank"
+						title={isCollapsed ? 'Open Live Portfolio' : undefined}
+						aria-label={isCollapsed ? 'Open Live Portfolio' : undefined}
+						className={`w-full flex items-center rounded-lg border border-surface0 bg-base text-xs text-subtext1 hover:border-accent/50 hover:text-accent transition-colors ${
+							isCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
+						}`}
+					>
+						{!isCollapsed && <span>Open Live Portfolio</span>}
+						<ExternalLink className="w-3.5 h-3.5 shrink-0" />
+					</Link>
 
 					<form action={logoutAction}>
 						<button
 							type="submit"
-							title="Sign out"
-							className="p-2 rounded-lg border border-surface0 hover:border-red/40 text-subtext0 hover:text-red hover:bg-red/10 transition-colors"
+							title={isCollapsed ? 'Sign Out' : undefined}
+							aria-label={isCollapsed ? 'Sign Out' : undefined}
+							className={`w-full flex items-center justify-center rounded-lg border border-red/30 bg-red/10 text-xs font-semibold text-red hover:bg-red/20 transition-colors ${
+								isCollapsed ? 'p-2.5' : 'gap-2 px-3 py-2'
+							}`}
 						>
-							<LogOut className="w-4 h-4" />
+							<LogOut className="w-3.5 h-3.5 shrink-0" />
+							{!isCollapsed && <span>Sign Out</span>}
 						</button>
 					</form>
 				</div>
-			</aside>
+			</div>
+		);
+	}
 
-			{/* Backdrop for mobile */}
-			{sidebarOpen && (
-				<button
-					type="button"
-					aria-label="Close sidebar backdrop"
-					onClick={() => setSidebarOpen(false)}
-					className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden cursor-default"
-				/>
-			)}
+	return (
+		<AdminToastProvider>
+			<div className="min-h-screen bg-base text-text font-mono flex">
+				{/* Desktop Sidebar (Retractable) */}
+				<aside
+					className={`hidden md:block shrink-0 border-r border-surface0 bg-mantle sticky top-0 h-screen transition-[width] duration-200 ${
+						sidebarCollapsed ? 'w-16' : 'w-64'
+					}`}
+				>
+					{renderSidebar(sidebarCollapsed)}
+				</aside>
 
-			{/* Main Content Workspace */}
-			<div className="flex-1 flex flex-col min-w-0 overflow-y-auto min-h-screen">
-				{/* Top workspace header banner */}
-				<header className="border-b border-surface0/80 bg-mantle/60 backdrop-blur-sm px-6 py-6 sm:px-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sticky top-0 z-20">
-					<div className="space-y-1">
-						<div className="flex items-center gap-2 text-xs text-subtext0 font-mono">
-							<span>Admin CMS</span>
-							<span className="text-surface2">/</span>
-							<span className="text-accent font-semibold">{activeTab}</span>
+				{/* Mobile Drawer Sidebar */}
+				{mobileMenuOpen && (
+					<div className="fixed inset-0 z-50 md:hidden flex">
+						<div
+							className="fixed inset-0 bg-crust/80 backdrop-blur-sm"
+							onClick={() => setMobileMenuOpen(false)}
+							aria-hidden="true"
+						/>
+						<aside className="relative z-10 w-72 max-w-[85vw] bg-mantle border-r border-surface0 h-full shadow-2xl">
+							{renderSidebar(false)}
+						</aside>
+					</div>
+				)}
+
+				{/* Main Workspace */}
+				<div className="flex-1 min-w-0 flex flex-col">
+					{/* Top Bar */}
+					<header className="sticky top-0 z-30 border-b border-surface0 bg-mantle/90 backdrop-blur-md">
+						<div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+							<div className="flex items-center gap-3 min-w-0">
+								<button
+									type="button"
+									onClick={() => setMobileMenuOpen(true)}
+									aria-label="Open navigation menu"
+									className="md:hidden p-2 rounded-lg border border-surface1 bg-surface0 text-text hover:border-accent/60"
+								>
+									<Menu className="w-4 h-4" />
+								</button>
+
+								<div className="min-w-0">
+									<div className="flex items-center gap-2">
+										<h1 className="text-sm sm:text-base font-bold text-text truncate">
+											{activeMeta.label}
+										</h1>
+										{activeMeta.routeHint && (
+											<span className="hidden sm:inline-flex rounded-md border border-surface0 bg-base px-2 py-0.5 text-[10px] text-subtext0">
+												{activeMeta.routeHint}
+											</span>
+										)}
+									</div>
+								</div>
+							</div>
+
+							<div className="flex items-center gap-2 sm:gap-3 shrink-0">
+								<div ref={themePopoverRef} className="relative">
+									<button
+										type="button"
+										onClick={() => setThemeMenuOpen((prev) => !prev)}
+										aria-expanded={themeMenuOpen}
+										aria-haspopup="dialog"
+										className="inline-flex items-center gap-2 rounded-lg border border-surface0 bg-base px-2.5 sm:px-3 py-1.5 text-xs text-text hover:border-accent/50 transition-colors"
+									>
+										<Palette className="w-3.5 h-3.5 text-accent" />
+										<span className="hidden sm:inline font-medium">{paletteMeta.name}</span>
+										<span
+											className="w-2.5 h-2.5 rounded-full bg-accent border border-surface1"
+											aria-hidden="true"
+										/>
+										<ChevronDown
+											className={`w-3.5 h-3.5 text-subtext0 transition-transform ${
+												themeMenuOpen ? 'rotate-180' : ''
+											}`}
+										/>
+									</button>
+
+									{themeMenuOpen && (
+										<div
+											role="dialog"
+											aria-label="Theme Customizer"
+											className="absolute right-0 mt-2 w-72 rounded-xl border border-surface0 bg-mantle p-4 shadow-2xl z-50"
+										>
+											<div className="flex items-center justify-between border-b border-surface0 pb-2 mb-3">
+												<span className="text-[11px] font-bold uppercase tracking-wider text-text">
+													Theme &amp; Accent
+												</span>
+												<button
+													type="button"
+													onClick={() => setThemeMenuOpen(false)}
+													aria-label="Close theme customizer"
+													className="p-1 rounded text-subtext0 hover:text-text hover:bg-surface0"
+												>
+													<X className="w-3.5 h-3.5" />
+												</button>
+											</div>
+											<ThemeCustomizer ringOffsetClass="ring-offset-mantle" />
+										</div>
+									)}
+								</div>
+
+								<Link
+									href="/"
+									target="_blank"
+									className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-surface0 bg-base px-3 py-1.5 text-xs text-subtext1 hover:border-accent/50 hover:text-accent transition-colors"
+								>
+									<span>View Site</span>
+									<ExternalLink className="w-3.5 h-3.5" />
+								</Link>
+							</div>
 						</div>
-						<h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text">
-							{TAB_DESCRIPTIONS[activeTab]?.title || activeTab}
-						</h1>
-						<p className="text-xs text-subtext0 font-sans max-w-2xl leading-relaxed">
-							{TAB_DESCRIPTIONS[activeTab]?.subtitle}
-						</p>
-					</div>
+					</header>
 
-					<div className="flex items-center gap-2.5 self-start sm:self-center">
-						<ThemeToggle />
-						<span className="inline-flex items-center gap-1.5 rounded-xl border border-surface0 bg-surface0/40 px-3 py-1.5 text-xs text-subtext0">
-							<Sparkles className="w-3.5 h-3.5 text-accent" />
-							<span>Instant Sync</span>
-						</span>
-					</div>
-				</header>
-
-				{/* Tab content area */}
-				<main className="flex-1 p-6 sm:p-10 max-w-6xl w-full mx-auto">
-					<div className="rounded-2xl border border-surface0/80 bg-mantle/70 backdrop-blur-sm p-6 sm:p-8 shadow-xl">
-						{activeTab === 'Profile' && <ProfileTab profile={profile} />}
-						{activeTab === 'About' && <AboutTab profile={profile} />}
-						{activeTab === 'Projects' && (
-							<ProjectsTab
+					{/* Tab Body */}
+					<main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+						{activeTab === 'Overview' && (
+							<OverviewTab
+								profile={profile}
 								projects={projects}
-								defaultGithubUsername={extractGithubUsername(profile?.social?.github)}
+								experience={experience}
+								skills={skills}
+								education={education}
+								certifications={certifications}
+								achievements={achievements}
+								testimonials={testimonials}
+								footerLinks={footerLinks}
+								messages={messages}
+								onNavigateTab={handleSelectTab}
 							/>
 						)}
-						{activeTab === 'Experience' && <ExperienceTab experience={experience} />}
-						{activeTab === 'Skills' && <SkillsTab skills={skills} />}
-						{activeTab === 'Education' && <EducationTab education={education} />}
-						{activeTab === 'Certifications' && (
-							<CertificationsTab certifications={certifications} />
+
+						{activeTab === 'Profile' && <ProfileTab profile={profile} />}
+						{activeTab === 'About' && <AboutTab profile={profile} />}
+						{activeTab === 'Projects' && <ProjectsTab initialProjects={projects} />}
+						{activeTab === 'Career' && (
+							<CareerTab
+								experiences={experience}
+								achievements={achievements}
+								education={education}
+								certifications={certifications}
+								skills={skills}
+							/>
 						)}
-						{activeTab === 'Achievements' && <AchievementsTab achievements={achievements} />}
+						{activeTab === 'Socials' && <SocialsTab profile={profile} links={footerLinks} />}
 						{activeTab === 'Messages' && <MessagesTab messages={messages} />}
 						{activeTab === 'Testimonials' && (
-							<TestimonialsTab testimonials={testimonials} settings={settings} />
+							<TestimonialsTab
+								testimonials={testimonials}
+								settings={settings ?? { id: 'main', show_testimonials: true }}
+							/>
 						)}
-						{activeTab === 'Footer Links' && <FooterLinksTab links={footerLinks} />}
-					</div>
-				</main>
+					</main>
+				</div>
 			</div>
-		</div>
+		</AdminToastProvider>
 	);
 }

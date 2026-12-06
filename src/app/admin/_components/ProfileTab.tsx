@@ -1,7 +1,6 @@
 'use client';
 
 import {
-	Check,
 	ChevronDown,
 	ChevronUp,
 	ExternalLink,
@@ -16,43 +15,43 @@ import {
 import Image from 'next/image';
 import { useState, useTransition } from 'react';
 import { saveProfileAction } from '@/app/actions';
-import { DEFAULT_AFFILIATIONS } from '@/components/resume/AffiliationRibbon';
+import { AffiliationRibbon, DEFAULT_AFFILIATIONS } from '@/components/resume/AffiliationRibbon';
+import { Header } from '@/components/resume/Header';
 import { FileUpload } from '@/components/ui/FileUpload';
 import type { Affiliation, Profile } from '@/types';
+import {
+	AdminCard,
+	AdminField,
+	AdminSectionToolbar,
+	LivePreviewFrame,
+} from './shared/AdminPrimitives';
+import { ConfirmDeleteModal } from './shared/ConfirmDeleteModal';
+import { useAdminToast } from './shared/ToastProvider';
 
 type Props = { profile: Profile | null };
 
+const MAX_AFFILIATIONS = 3;
+
 export function ProfileTab({ profile }: Props) {
+	const { showToast } = useAdminToast();
 	const [isPending, startTransition] = useTransition();
-	const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+	const [showPreview, setShowPreview] = useState(true);
+	const [previewRoute, setPreviewRoute] = useState<'/' | '/contact'>('/');
 
 	const [form, setForm] = useState({
-		name: profile?.name ?? '',
-		tagline: profile?.tagline ?? '',
+		name: profile?.name ?? 'Harshil P',
+		tagline: profile?.tagline ?? 'CS Student & Builder',
 		summary: profile?.summary ?? '',
-		location: profile?.location ?? '',
-		email: profile?.email ?? '',
+		location: profile?.location ?? 'Kerala, India',
+		email: profile?.email ?? 'harshilp1234@gmail.com',
 		resume: profile?.resume ?? '',
 		github: profile?.social?.github ?? '',
 		linkedin: profile?.social?.linkedin ?? '',
-		x: profile?.social?.x ?? profile?.social?.twitter ?? '',
-		instagram: profile?.social?.instagram ?? '',
-		socials_subtitle: profile?.social?.socials_subtitle ?? '',
+		availability_status: profile?.social?.availability_status ?? 'Open to opportunities',
+		availability_note:
+			profile?.social?.availability_note ??
+			'Currently open to software engineering internships, applied ML research roles, and open-source collaborations. I enjoy tackling hard problems in client-side inference, scalable web systems, and data pipelines.',
 	});
-
-	function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
-		setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-	}
-
-	function handleResumeUploadSuccess(url: string) {
-		setForm((prev) => ({ ...prev, resume: url }));
-		setMsg({
-			text: 'Resume uploaded successfully. Click "Save Profile" to commit.',
-			type: 'success',
-		});
-	}
-
-	const MAX_AFFILIATIONS = 3;
 
 	const [affiliations, setAffiliations] = useState<Affiliation[]>(() => {
 		if (profile?.social?.affiliations && Array.isArray(profile.social.affiliations)) {
@@ -63,6 +62,7 @@ export function ProfileTab({ profile }: Props) {
 
 	const [isAddingAff, setIsAddingAff] = useState(false);
 	const [editingAffId, setEditingAffId] = useState<string | null>(null);
+	const [deleteAffTarget, setDeleteAffTarget] = useState<Affiliation | null>(null);
 	const [itemForm, setItemForm] = useState<Affiliation>({
 		id: '',
 		title: '',
@@ -77,9 +77,18 @@ export function ProfileTab({ profile }: Props) {
 	});
 	const [tagsInput, setTagsInput] = useState('');
 
+	function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+		setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+	}
+
+	function handleResumeUploadSuccess(url: string) {
+		setForm((prev) => ({ ...prev, resume: url }));
+		showToast('Resume uploaded. Click "Save Hero & Profile" to publish.', 'success');
+	}
+
 	function handleStartAddAff() {
 		if (affiliations.length >= MAX_AFFILIATIONS) {
-			setMsg({ text: 'Maximum of 3 affiliation badges allowed.', type: 'error' });
+			showToast('Maximum of 3 affiliation badges allowed.', 'error');
 			return;
 		}
 		setEditingAffId(null);
@@ -106,15 +115,10 @@ export function ProfileTab({ profile }: Props) {
 		setTagsInput(aff.tags?.join(', ') || '');
 	}
 
-	function handleCancelAff() {
-		setIsAddingAff(false);
-		setEditingAffId(null);
-	}
-
 	function handleSaveAff() {
 		if (!itemForm.title.trim()) return;
 		if (!editingAffId && affiliations.length >= MAX_AFFILIATIONS) {
-			setMsg({ text: 'Maximum of 3 affiliation badges allowed.', type: 'error' });
+			showToast('Maximum of 3 affiliation badges allowed.', 'error');
 			return;
 		}
 
@@ -148,12 +152,15 @@ export function ProfileTab({ profile }: Props) {
 		setEditingAffId(null);
 	}
 
-	function handleDeleteAff(id: string) {
+	function handleConfirmDeleteAff() {
+		if (!deleteAffTarget) return;
+		const id = deleteAffTarget.id;
 		setAffiliations((prev) => prev.filter((item) => item.id !== id));
 		if (editingAffId === id) {
 			setEditingAffId(null);
 			setIsAddingAff(false);
 		}
+		setDeleteAffTarget(null);
 	}
 
 	function handleMoveAff(index: number, direction: 'up' | 'down') {
@@ -167,576 +174,538 @@ export function ProfileTab({ profile }: Props) {
 		});
 	}
 
-	async function persistProfile(nextForm: typeof form, currentAffiliations = affiliations) {
-		await saveProfileAction({
-			name: nextForm.name,
-			tagline: nextForm.tagline,
-			summary: nextForm.summary,
-			location: nextForm.location,
-			email: nextForm.email,
-			resume: nextForm.resume,
-			social: {
-				...(profile?.social ?? {}),
-				github: nextForm.github,
-				linkedin: nextForm.linkedin,
-				x: nextForm.x,
-				instagram: nextForm.instagram,
-				socials_subtitle: nextForm.socials_subtitle,
-				affiliations: currentAffiliations,
-			},
-		});
-	}
-
 	function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
-		setMsg(null);
 		startTransition(async () => {
 			try {
-				await persistProfile(form, affiliations);
-				setMsg({ text: 'Profile changes successfully published.', type: 'success' });
+				await saveProfileAction({
+					name: form.name,
+					tagline: form.tagline,
+					summary: form.summary,
+					location: form.location,
+					email: form.email,
+					resume: form.resume,
+					social: {
+						github: form.github,
+						linkedin: form.linkedin,
+						availability_status: form.availability_status,
+						availability_note: form.availability_note,
+						affiliations,
+					},
+				});
+				showToast('Homepage Hero, Availability & Profile changes published.', 'success');
 			} catch {
-				setMsg({ text: 'Failed to save profile changes.', type: 'error' });
+				showToast('Failed to save profile changes.', 'error');
 			}
 		});
 	}
 
 	return (
-		<form onSubmit={handleSubmit} className="space-y-8 font-mono">
-			<div className="flex flex-wrap items-center justify-between gap-4 border-b border-surface0/80 pb-5">
-				<div className="flex items-center gap-2">
-					<UserCheck className="w-5 h-5 text-accent" />
-					<span className="text-xs font-bold uppercase tracking-wider text-text">
-						Profile Configuration
-					</span>
-				</div>
-
-				<div className="flex items-center gap-3">
-					{msg && (
-						<span
-							className={`text-xs px-3 py-1 rounded-lg border font-semibold flex items-center gap-1.5 ${
-								msg.type === 'success'
-									? 'border-green/40 bg-green/10 text-green'
-									: 'border-red/40 bg-red/10 text-red'
-							}`}
-						>
-							{msg.type === 'success' ? <Check className="w-3.5 h-3.5" /> : null}
-							<span>{msg.text}</span>
-						</span>
-					)}
-
-					<button
-						type="submit"
-						disabled={isPending}
-						className="inline-flex items-center gap-2 cursor-pointer rounded-xl bg-accent px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-accent-fg hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-50 shadow-md shadow-accent/10"
-					>
-						{isPending ? (
-							<>
-								<Loader2 className="w-4 h-4 animate-spin" />
-								<span>Saving…</span>
-							</>
-						) : (
-							<>
-								<Save className="w-4 h-4" />
-								<span>Save Profile</span>
-							</>
-						)}
-					</button>
-				</div>
-			</div>
-
-			<div className="space-y-4">
-				<h3 className="text-xs font-bold uppercase tracking-widest text-accent">
-					1. Core Identity & Contact
-				</h3>
-				<div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-					<Field id="name" label="Display Name">
-						<input
-							id="name"
-							name="name"
-							value={form.name}
-							onChange={handleChange}
-							className="admin-input-modern"
-						/>
-					</Field>
-
-					<Field id="location" label="Location">
-						<input
-							id="location"
-							name="location"
-							value={form.location}
-							onChange={handleChange}
-							className="admin-input-modern"
-						/>
-					</Field>
-
-					<Field id="email" label="Primary Email">
-						<input
-							id="email"
-							name="email"
-							type="email"
-							value={form.email}
-							onChange={handleChange}
-							className="admin-input-modern"
-						/>
-					</Field>
-
-					<Field id="tagline" label="Short Tagline">
-						<input
-							id="tagline"
-							name="tagline"
-							value={form.tagline}
-							onChange={handleChange}
-							className="admin-input-modern"
-						/>
-					</Field>
-				</div>
-			</div>
-
-			<div className="space-y-4">
-				<div className="flex items-center justify-between">
-					<h3 className="text-xs font-bold uppercase tracking-widest text-accent">
-						2. Bio & Summary Narrative
-					</h3>
-					<span className="text-[11px] text-subtext0">{form.summary.length} characters</span>
-				</div>
-				<Field id="summary" label="Public Summary (Used on Home & OG Meta)">
-					<textarea
-						id="summary"
-						name="summary"
-						value={form.summary}
-						onChange={handleChange}
-						rows={4}
-						className="admin-input-modern leading-relaxed"
-					/>
-				</Field>
-			</div>
-
-			<div className="space-y-4">
-				<h3 className="text-xs font-bold uppercase tracking-widest text-accent">
-					3. Social Profiles & Networks
-				</h3>
-				<div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-					<Field id="github" label="GitHub Profile URL">
-						<input
-							id="github"
-							name="github"
-							value={form.github}
-							onChange={handleChange}
-							className="admin-input-modern"
-						/>
-					</Field>
-
-					<Field id="linkedin" label="LinkedIn Profile URL">
-						<input
-							id="linkedin"
-							name="linkedin"
-							value={form.linkedin}
-							onChange={handleChange}
-							className="admin-input-modern"
-						/>
-					</Field>
-
-					<Field id="x" label="X / Twitter URL (Optional)">
-						<input
-							id="x"
-							name="x"
-							value={form.x}
-							onChange={handleChange}
-							placeholder="https://x.com/..."
-							className="admin-input-modern"
-						/>
-					</Field>
-
-					<Field id="instagram" label="Instagram URL (Optional)">
-						<input
-							id="instagram"
-							name="instagram"
-							value={form.instagram}
-							onChange={handleChange}
-							placeholder="https://instagram.com/..."
-							className="admin-input-modern"
-						/>
-					</Field>
-				</div>
-
-				<Field id="socials_subtitle" label="/socials Page Subtitle">
-					<input
-						id="socials_subtitle"
-						name="socials_subtitle"
-						value={form.socials_subtitle}
-						onChange={handleChange}
-						placeholder="Find me across the web. Let's build something together."
-						className="admin-input-modern"
-					/>
-				</Field>
-			</div>
-
-			<div className="space-y-4">
-				<div className="flex flex-wrap items-center justify-between gap-2">
-					<div>
-						<div className="flex items-center gap-2">
-							<h3 className="text-xs font-bold uppercase tracking-widest text-accent">
-								4. Key Affiliations & Ribbon Badges
-							</h3>
-							<span className="text-[10px] px-2 py-0.5 rounded-full bg-surface0 border border-surface1 text-accent font-mono font-semibold">
-								{affiliations.length} / {MAX_AFFILIATIONS} Max
-							</span>
-						</div>
-						<p className="text-[11px] text-subtext0 mt-0.5">
-							Configure up to 3 badges shown in the hero ribbon with custom SVG icons or logos,
-							titles, and popover content.
-						</p>
-					</div>
-
-					{!isAddingAff && !editingAffId && (
+		<div className="space-y-6 font-mono">
+			<AdminSectionToolbar
+				icon={<UserCheck className="w-5 h-5" />}
+				title="Homepage Hero & Identity"
+				liveHref="/"
+				liveLabel="View /"
+				actions={
+					<div className="flex flex-wrap items-center gap-2">
 						<button
 							type="button"
-							onClick={handleStartAddAff}
-							disabled={affiliations.length >= MAX_AFFILIATIONS}
-							className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface0 hover:bg-surface1 border border-surface1 hover:border-accent text-accent text-xs font-bold transition-all cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+							onClick={() => setShowPreview((prev) => !prev)}
+							className="cursor-pointer rounded-lg border border-surface0 bg-mantle px-3 py-1.5 text-xs font-bold text-subtext0 hover:border-accent hover:text-accent transition-colors"
 						>
-							<Plus className="w-3.5 h-3.5" />
-							<span>
-								{affiliations.length >= MAX_AFFILIATIONS
-									? 'Max 3 Badges Reached'
-									: 'Add Affiliation'}
-							</span>
+							{showPreview ? 'Hide Live Preview' : 'Show Live Preview'}
 						</button>
-					)}
-				</div>
-
-				{/* Affiliation Editor Form */}
-				{(isAddingAff || editingAffId) && (
-					<div className="rounded-xl border border-accent/40 bg-surface0/30 p-5 space-y-4 animate-in fade-in">
-						<div className="flex items-center justify-between border-b border-surface0/80 pb-3">
-							<span className="text-xs font-bold uppercase tracking-wider text-text">
-								{editingAffId ? 'Edit Affiliation' : 'New Affiliation'}
-							</span>
-							<button
-								type="button"
-								onClick={handleCancelAff}
-								className="text-subtext0 hover:text-text p-1 text-xs cursor-pointer"
-								aria-label="Cancel editing"
-							>
-								✕
-							</button>
-						</div>
-
-						<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-							<Field id="aff-title" label="Name / Organization (e.g. MuLearn)">
-								<input
-									id="aff-title"
-									value={itemForm.title}
-									onChange={(e) => setItemForm((prev) => ({ ...prev, title: e.target.value }))}
-									placeholder="MuLearn"
-									className="admin-input-modern"
-								/>
-							</Field>
-
-							<Field id="aff-role" label="Role / Subtitle (e.g. Frontend Intern)">
-								<input
-									id="aff-role"
-									value={itemForm.role}
-									onChange={(e) => setItemForm((prev) => ({ ...prev, role: e.target.value }))}
-									placeholder="Frontend Intern"
-									className="admin-input-modern"
-								/>
-							</Field>
-
-							<Field
-								id="aff-status"
-								label="Status Tag (e.g. Past, Current, Active — leave blank for active)"
-							>
-								<input
-									id="aff-status"
-									value={itemForm.status ?? ''}
-									onChange={(e) => setItemForm((prev) => ({ ...prev, status: e.target.value }))}
-									placeholder="Past or leave blank"
-									className="admin-input-modern"
-								/>
-							</Field>
-
-							<Field
-								id="aff-date-range"
-								label="Date Range (e.g. January 2026 – Present or Oct 2025)"
-							>
-								<input
-									id="aff-date-range"
-									value={itemForm.date_range ?? ''}
-									onChange={(e) => setItemForm((prev) => ({ ...prev, date_range: e.target.value }))}
-									placeholder="January 2026 – Present"
-									className="admin-input-modern"
-								/>
-							</Field>
-
-							<Field id="aff-website" label="Website URL (Optional, for click dialog)">
-								<input
-									id="aff-website"
-									value={itemForm.website ?? ''}
-									onChange={(e) => setItemForm((prev) => ({ ...prev, website: e.target.value }))}
-									placeholder="https://mulearn.org"
-									className="admin-input-modern"
-								/>
-							</Field>
-
-							<Field id="aff-tags" label="Tags (comma-separated)">
-								<input
-									id="aff-tags"
-									value={tagsInput}
-									onChange={(e) => setTagsInput(e.target.value)}
-									placeholder="Next.js, React, TypeScript"
-									className="admin-input-modern"
-								/>
-							</Field>
-						</div>
-
-						{/* Icon SVG & Logo Input Options */}
-						<div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-							<Field
-								id="aff-icon-svg"
-								label="Icon SVG Code (Optional, paste raw <svg>...</svg> vector code)"
-							>
-								<div className="flex gap-2 items-start">
-									<textarea
-										id="aff-icon-svg"
-										value={itemForm.icon_svg ?? ''}
-										onChange={(e) => setItemForm((prev) => ({ ...prev, icon_svg: e.target.value }))}
-										placeholder="<svg viewBox='0 0 24 24'>...</svg>"
-										rows={2}
-										className="admin-input-modern flex-1 font-mono text-xs"
-									/>
-									{itemForm.icon_svg?.trim().startsWith('<svg') && (
-										<div
-											className="w-10 h-10 rounded-lg bg-surface0 border border-surface1 flex items-center justify-center p-1.5 shrink-0 text-accent [&>svg]:w-full [&>svg]:h-full"
-											// biome-ignore lint/security/noDangerouslySetInnerHtml: admin SVG preview
-											dangerouslySetInnerHTML={{ __html: itemForm.icon_svg }}
-										/>
-									)}
-								</div>
-							</Field>
-
-							<Field
-								id="aff-logo"
-								label="Or Logo Image URL / File Path (e.g. /logos/mulearn.svg or https://...)"
-							>
-								<div className="flex gap-2 items-center">
-									<input
-										id="aff-logo"
-										value={itemForm.logo_url ?? ''}
-										onChange={(e) => setItemForm((prev) => ({ ...prev, logo_url: e.target.value }))}
-										placeholder="/logos/mulearn.svg or https://..."
-										className="admin-input-modern flex-1"
-									/>
-									{itemForm.logo_url && (
-										<div className="w-9 h-9 rounded bg-surface0 border border-surface1 flex items-center justify-center p-1 shrink-0">
-											<Image
-												src={itemForm.logo_url}
-												alt="Logo preview"
-												width={28}
-												height={28}
-												unoptimized
-												className="max-h-7 max-w-7 object-contain"
-											/>
-										</div>
-									)}
-								</div>
-							</Field>
-						</div>
-
-						<div className="pt-1">
-							<p className="text-[11px] font-bold uppercase tracking-wider text-subtext0 mb-1.5">
-								Or Upload Logo File (Optional)
-							</p>
-							<FileUpload
-								onUploadSuccess={(url) => setItemForm((prev) => ({ ...prev, logo_url: url }))}
-								label="Upload Logo File"
-								helperText="SVG, PNG, or WebP logo file"
-							/>
-						</div>
-
-						<Field id="aff-details" label="Content / Narrative (Shown in Click Popover)">
-							<textarea
-								id="aff-details"
-								value={itemForm.details}
-								onChange={(e) => setItemForm((prev) => ({ ...prev, details: e.target.value }))}
-								placeholder="Describe responsibilities, contributions, and context..."
-								rows={3}
-								className="admin-input-modern leading-relaxed"
-							/>
-						</Field>
-
-						<div className="flex items-center justify-end gap-2 pt-2">
-							<button
-								type="button"
-								onClick={handleCancelAff}
-								className="px-3.5 py-1.5 rounded-lg border border-surface1 hover:border-surface2 text-subtext0 text-xs font-semibold cursor-pointer"
-							>
-								Cancel
-							</button>
-							<button
-								type="button"
-								onClick={handleSaveAff}
-								disabled={!itemForm.title.trim()}
-								className="px-4 py-1.5 rounded-lg bg-accent text-accent-fg hover:brightness-110 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
-							>
-								{editingAffId ? 'Update Item' : 'Add to Ribbon'}
-							</button>
-						</div>
+						<button
+							type="submit"
+							form="profile-editor-form"
+							disabled={isPending}
+							className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-bold uppercase tracking-wider text-accent-fg hover:brightness-110 transition-all disabled:opacity-50"
+						>
+							{isPending ? (
+								<Loader2 className="w-4 h-4 animate-spin" />
+							) : (
+								<Save className="w-4 h-4" />
+							)}
+							<span>Save Hero &amp; Profile</span>
+						</button>
 					</div>
-				)}
+				}
+			/>
 
-				{/* Affiliation Items List */}
-				<div className="space-y-2.5">
-					{affiliations.length === 0 ? (
-						<div className="p-6 rounded-xl border border-dashed border-surface1 bg-surface0/20 text-center text-subtext0 text-xs">
-							No affiliations configured. Click &quot;Add Affiliation&quot; to create one.
+			<div className={`grid grid-cols-1 gap-6 ${showPreview ? 'xl:grid-cols-12' : ''}`}>
+				<form
+					id="profile-editor-form"
+					onSubmit={handleSubmit}
+					className={`space-y-6 ${showPreview ? 'xl:col-span-6' : ''}`}
+				>
+					{/* 1. Core Identity & Contact */}
+					<AdminCard className="space-y-4">
+						<h4 className="text-xs font-bold uppercase tracking-widest text-accent border-b border-surface0 pb-2.5">
+							1. Core Identity &amp; Availability
+						</h4>
+						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+							<AdminField id="name" label="Display Name">
+								<input
+									id="name"
+									name="name"
+									value={form.name}
+									onChange={handleChange}
+									className="admin-input-modern"
+								/>
+							</AdminField>
+							<AdminField id="location" label="Location">
+								<input
+									id="location"
+									name="location"
+									value={form.location}
+									onChange={handleChange}
+									className="admin-input-modern"
+								/>
+							</AdminField>
+							<AdminField id="email" label="Primary Email">
+								<input
+									id="email"
+									name="email"
+									type="email"
+									value={form.email}
+									onChange={handleChange}
+									className="admin-input-modern"
+								/>
+							</AdminField>
+							<AdminField id="tagline" label="Short Tagline">
+								<input
+									id="tagline"
+									name="tagline"
+									value={form.tagline}
+									onChange={handleChange}
+									className="admin-input-modern"
+								/>
+							</AdminField>
 						</div>
-					) : (
-						affiliations.map((aff, idx) => (
-							<div
-								key={aff.id}
-								className="p-3.5 rounded-xl border border-surface0/80 bg-mantle hover:border-surface1 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-							>
-								<div className="flex items-center gap-3">
-									{aff.icon_svg?.trim().startsWith('<svg') ? (
-										<div
-											className="w-9 h-9 rounded-lg bg-surface0 border border-surface1 flex items-center justify-center p-1 shrink-0 text-accent [&>svg]:w-6 [&>svg]:h-6"
-											// biome-ignore lint/security/noDangerouslySetInnerHtml: admin SVG thumbnail
-											dangerouslySetInnerHTML={{ __html: aff.icon_svg }}
-										/>
-									) : aff.logo_url ? (
-										<div className="w-9 h-9 rounded-lg bg-surface0 border border-surface1 flex items-center justify-center p-1 shrink-0">
-											<Image
-												src={aff.logo_url}
-												alt={aff.title}
-												width={28}
-												height={28}
-												unoptimized
-												className="max-h-7 max-w-7 object-contain"
-											/>
-										</div>
-									) : (
-										<div className="w-9 h-9 rounded-lg bg-surface0 border border-surface1 flex items-center justify-center text-xs font-mono font-bold text-accent shrink-0">
-											{aff.title.slice(0, 2).toUpperCase()}
-										</div>
-									)}
-									<div>
-										<div className="flex items-center gap-2">
-											<span className="text-xs font-bold text-text">{aff.title}</span>
-											{aff.status && (
-												<span className="text-[10px] font-mono text-subtext1 px-1.5 py-0.5 rounded bg-surface0 border border-surface1/40">
-													({aff.status})
-												</span>
-											)}
-										</div>
-										<p className="text-[11px] text-subtext0 font-sans line-clamp-1 mt-0.5">
-											{aff.role} — {aff.details}
-										</p>
-									</div>
+
+						<AdminField id="availability_status" label="Live Availability Beacon (Hero & /contact)">
+							<input
+								id="availability_status"
+								name="availability_status"
+								value={form.availability_status}
+								onChange={handleChange}
+								placeholder="Open to opportunities"
+								className="admin-input-modern"
+							/>
+						</AdminField>
+
+						<AdminField id="availability_note" label="/contact Availability Card Note">
+							<textarea
+								id="availability_note"
+								name="availability_note"
+								value={form.availability_note}
+								onChange={handleChange}
+								rows={2}
+								className="admin-input-modern leading-relaxed font-sans"
+							/>
+						</AdminField>
+					</AdminCard>
+
+					{/* 2. Hero Bio Summary */}
+					<AdminCard className="space-y-4">
+						<h4 className="text-xs font-bold uppercase tracking-widest text-accent border-b border-surface0 pb-2.5">
+							2. Hero Bio Narrative
+						</h4>
+						<AdminField
+							id="summary"
+							label="Public Summary (Homepage & OG Meta)"
+							hint={`${form.summary.length} chars`}
+						>
+							<textarea
+								id="summary"
+								name="summary"
+								value={form.summary}
+								onChange={handleChange}
+								rows={4}
+								className="admin-input-modern leading-relaxed font-sans"
+							/>
+						</AdminField>
+					</AdminCard>
+
+					{/* 3. Affiliation Ribbon */}
+					<AdminCard className="space-y-4">
+						<div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface0 pb-2.5">
+							<div>
+								<h4 className="text-xs font-bold uppercase tracking-widest text-accent">
+									3. Hero Affiliation Ribbon ({affiliations.length}/{MAX_AFFILIATIONS})
+								</h4>
+								<p className="text-[11px] font-sans text-subtext0 mt-0.5">
+									Interactive badges below the Hero section.
+								</p>
+							</div>
+
+							{!isAddingAff && !editingAffId && (
+								<button
+									type="button"
+									onClick={handleStartAddAff}
+									disabled={affiliations.length >= MAX_AFFILIATIONS}
+									className="cursor-pointer inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface0 border border-surface0 hover:border-accent text-accent text-xs font-bold disabled:opacity-40"
+								>
+									<Plus className="w-3.5 h-3.5" />
+									<span>Add Badge</span>
+								</button>
+							)}
+						</div>
+
+						{(isAddingAff || editingAffId) && (
+							<div className="rounded-xl border border-accent/40 bg-mantle p-4 space-y-4">
+								<div className="flex items-center justify-between border-b border-surface0 pb-2">
+									<span className="text-xs font-bold text-text">
+										{editingAffId ? 'Edit Affiliation' : 'New Affiliation'}
+									</span>
+									<button
+										type="button"
+										onClick={() => {
+											setIsAddingAff(false);
+											setEditingAffId(null);
+										}}
+										className="text-subtext0 hover:text-text cursor-pointer"
+										aria-label="Cancel affiliation"
+									>
+										✕
+									</button>
 								</div>
 
-								<div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+								<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+									<AdminField id="aff-title" label="Name / Organization">
+										<input
+											id="aff-title"
+											value={itemForm.title}
+											onChange={(e) => setItemForm((p) => ({ ...p, title: e.target.value }))}
+											className="admin-input-modern"
+										/>
+									</AdminField>
+									<AdminField id="aff-role" label="Role / Subtitle">
+										<input
+											id="aff-role"
+											value={itemForm.role}
+											onChange={(e) => setItemForm((p) => ({ ...p, role: e.target.value }))}
+											className="admin-input-modern"
+										/>
+									</AdminField>
+									<AdminField id="aff-status" label="Status Tag (Optional)">
+										<input
+											id="aff-status"
+											value={itemForm.status ?? ''}
+											onChange={(e) => setItemForm((p) => ({ ...p, status: e.target.value }))}
+											placeholder="Past or blank"
+											className="admin-input-modern"
+										/>
+									</AdminField>
+									<AdminField id="aff-dates" label="Date Range">
+										<input
+											id="aff-dates"
+											value={itemForm.date_range ?? ''}
+											onChange={(e) => setItemForm((p) => ({ ...p, date_range: e.target.value }))}
+											className="admin-input-modern"
+										/>
+									</AdminField>
+									<AdminField id="aff-site" label="Website URL">
+										<input
+											id="aff-site"
+											value={itemForm.website ?? ''}
+											onChange={(e) => setItemForm((p) => ({ ...p, website: e.target.value }))}
+											className="admin-input-modern"
+										/>
+									</AdminField>
+									<AdminField id="aff-tags" label="Tags (comma-separated)">
+										<input
+											id="aff-tags"
+											value={tagsInput}
+											onChange={(e) => setTagsInput(e.target.value)}
+											className="admin-input-modern"
+										/>
+									</AdminField>
+								</div>
+
+								<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+									<AdminField id="aff-svg" label="Custom Icon SVG">
+										<textarea
+											id="aff-svg"
+											value={itemForm.icon_svg ?? ''}
+											onChange={(e) => setItemForm((p) => ({ ...p, icon_svg: e.target.value }))}
+											rows={2}
+											className="admin-input-modern font-mono text-xs"
+										/>
+									</AdminField>
+									<AdminField id="aff-logo" label="Or Logo URL">
+										<input
+											id="aff-logo"
+											value={itemForm.logo_url ?? ''}
+											onChange={(e) => setItemForm((p) => ({ ...p, logo_url: e.target.value }))}
+											placeholder="/logos/mulearn.svg"
+											className="admin-input-modern"
+										/>
+									</AdminField>
+								</div>
+
+								<FileUpload
+									onUploadSuccess={(url) => setItemForm((p) => ({ ...p, logo_url: url }))}
+									label="Upload Logo File"
+									helperText="SVG, PNG, or WebP logo file"
+								/>
+
+								<AdminField id="aff-details" label="Popover Details">
+									<textarea
+										id="aff-details"
+										value={itemForm.details}
+										onChange={(e) => setItemForm((p) => ({ ...p, details: e.target.value }))}
+										rows={3}
+										className="admin-input-modern font-sans"
+									/>
+								</AdminField>
+
+								<div className="flex justify-end gap-2">
 									<button
 										type="button"
-										onClick={() => handleMoveAff(idx, 'up')}
-										disabled={idx === 0}
-										className="p-1.5 rounded-lg text-subtext1 hover:text-text hover:bg-surface0 disabled:opacity-30 transition-colors cursor-pointer"
-										title="Move Up"
-										aria-label="Move Up"
+										onClick={() => {
+											setIsAddingAff(false);
+											setEditingAffId(null);
+										}}
+										className="cursor-pointer px-3 py-1.5 rounded-lg border border-surface0 text-xs text-subtext0"
 									>
-										<ChevronUp className="w-3.5 h-3.5" />
+										Cancel
 									</button>
 									<button
 										type="button"
-										onClick={() => handleMoveAff(idx, 'down')}
-										disabled={idx === affiliations.length - 1}
-										className="p-1.5 rounded-lg text-subtext1 hover:text-text hover:bg-surface0 disabled:opacity-30 transition-colors cursor-pointer"
-										title="Move Down"
-										aria-label="Move Down"
+										onClick={handleSaveAff}
+										disabled={!itemForm.title.trim()}
+										className="cursor-pointer px-4 py-1.5 rounded-lg bg-accent text-accent-fg text-xs font-bold disabled:opacity-50"
 									>
-										<ChevronDown className="w-3.5 h-3.5" />
-									</button>
-									<button
-										type="button"
-										onClick={() => handleEditAff(aff)}
-										className="p-1.5 rounded-lg text-subtext1 hover:text-accent hover:bg-surface0 transition-colors cursor-pointer"
-										title="Edit"
-										aria-label="Edit"
-									>
-										<Pencil className="w-3.5 h-3.5" />
-									</button>
-									<button
-										type="button"
-										onClick={() => handleDeleteAff(aff.id)}
-										className="p-1.5 rounded-lg text-subtext1 hover:text-red hover:bg-surface0 transition-colors cursor-pointer"
-										title="Delete"
-										aria-label="Delete"
-									>
-										<Trash2 className="w-3.5 h-3.5" />
+										{editingAffId ? 'Update Badge' : 'Add to Ribbon'}
 									</button>
 								</div>
 							</div>
-						))
-					)}
-				</div>
-			</div>
+						)}
 
-			<div className="space-y-4">
-				<h3 className="text-xs font-bold uppercase tracking-widest text-accent">
-					5. Resume Document & PDF Storage
-				</h3>
-				<div className="rounded-xl border border-surface0 bg-base/40 p-5 space-y-4">
-					<Field id="resume" label="Direct Resume Link or Upload New PDF">
-						<div className="flex flex-col sm:flex-row gap-3 items-stretch">
-							<input
-								id="resume"
-								name="resume"
-								value={form.resume}
-								onChange={handleChange}
-								className="admin-input-modern flex-1"
-							/>
-							{form.resume && (
-								<a
-									href={form.resume}
-									target="_blank"
-									rel="noreferrer"
-									className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-surface1 bg-surface0/60 text-xs font-bold text-text hover:text-accent hover:border-accent transition-all shrink-0"
+						<div className="space-y-2">
+							{affiliations.map((aff, idx) => (
+								<div
+									key={aff.id}
+									className="p-3 rounded-xl border border-surface0 bg-mantle flex items-center justify-between gap-3"
 								>
-									<FileText className="w-3.5 h-3.5" />
-									<span>Preview PDF</span>
-									<ExternalLink className="w-3 h-3" />
-								</a>
-							)}
-						</div>
-					</Field>
+									<div className="flex items-center gap-3 min-w-0">
+										{aff.logo_url ? (
+											<div className="w-8 h-8 rounded bg-surface0 border border-surface0 flex items-center justify-center p-1 shrink-0">
+												<Image
+													src={aff.logo_url}
+													alt={aff.title}
+													width={24}
+													height={24}
+													unoptimized
+													className="max-h-6 max-w-6 object-contain"
+												/>
+											</div>
+										) : (
+											<div className="w-8 h-8 rounded bg-surface0 border border-surface0 flex items-center justify-center text-[11px] font-bold text-accent shrink-0">
+												{aff.title.slice(0, 2).toUpperCase()}
+											</div>
+										)}
+										<div className="min-w-0">
+											<div className="flex items-center gap-1.5">
+												<span className="text-xs font-bold text-text truncate">{aff.title}</span>
+												{aff.status && (
+													<span className="text-[10px] text-subtext1">({aff.status})</span>
+												)}
+											</div>
+											<p className="text-[11px] font-sans text-subtext0 truncate">{aff.role}</p>
+										</div>
+									</div>
 
-					<div className="pt-2">
-						<span className="text-[11px] text-subtext0 uppercase tracking-wider block mb-2 font-semibold">
-							Upload PDF to Cloud Storage
-						</span>
+									<div className="flex items-center gap-1 shrink-0">
+										<button
+											type="button"
+											onClick={() => handleMoveAff(idx, 'up')}
+											disabled={idx === 0}
+											className="cursor-pointer p-1 rounded text-subtext1 hover:text-text disabled:opacity-30"
+											aria-label="Move badge up"
+										>
+											<ChevronUp className="w-3.5 h-3.5" />
+										</button>
+										<button
+											type="button"
+											onClick={() => handleMoveAff(idx, 'down')}
+											disabled={idx === affiliations.length - 1}
+											className="cursor-pointer p-1 rounded text-subtext1 hover:text-text disabled:opacity-30"
+											aria-label="Move badge down"
+										>
+											<ChevronDown className="w-3.5 h-3.5" />
+										</button>
+										<button
+											type="button"
+											onClick={() => handleEditAff(aff)}
+											className="cursor-pointer p-1 rounded text-subtext1 hover:text-accent"
+											aria-label="Edit badge"
+										>
+											<Pencil className="w-3.5 h-3.5" />
+										</button>
+										<button
+											type="button"
+											onClick={() => setDeleteAffTarget(aff)}
+											className="cursor-pointer p-1 rounded text-subtext1 hover:text-red"
+											aria-label="Delete badge"
+										>
+											<Trash2 className="w-3.5 h-3.5" />
+										</button>
+									</div>
+								</div>
+							))}
+						</div>
+					</AdminCard>
+
+					{/* 4. Resume Storage */}
+					<AdminCard className="space-y-4">
+						<h4 className="text-xs font-bold uppercase tracking-widest text-accent border-b border-surface0 pb-2.5">
+							4. Resume PDF Document
+						</h4>
+						<AdminField id="resume" label="Direct Resume URL">
+							<div className="flex gap-2">
+								<input
+									id="resume"
+									name="resume"
+									value={form.resume}
+									onChange={handleChange}
+									className="admin-input-modern flex-1"
+								/>
+								{form.resume && (
+									<a
+										href={form.resume}
+										target="_blank"
+										rel="noreferrer"
+										className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-surface0 bg-surface0 text-xs font-bold text-text hover:text-accent hover:border-accent shrink-0"
+									>
+										<FileText className="w-3.5 h-3.5" />
+										<ExternalLink className="w-3 h-3" />
+									</a>
+								)}
+							</div>
+						</AdminField>
 						<FileUpload
 							onUploadSuccess={handleResumeUploadSuccess}
 							accept="application/pdf"
 							label="Upload Resume PDF"
-							helperText="Select a PDF to store in Supabase portfolio_media bucket"
+							helperText="Stored in Supabase portfolio_media bucket"
 						/>
-					</div>
-				</div>
-			</div>
-		</form>
-	);
-}
+					</AdminCard>
+				</form>
 
-function Field({ id, label, children }: { id?: string; label: string; children: React.ReactNode }) {
-	return (
-		<div className="space-y-1.5 text-left">
-			<label
-				htmlFor={id}
-				className="block text-[11px] font-bold uppercase tracking-wider text-subtext0"
-			>
-				{label}
-			</label>
-			{children}
+				{/* Live Preview Column */}
+				{showPreview && (
+					<div className="xl:col-span-6 xl:sticky xl:top-24 self-start space-y-4">
+						<LivePreviewFrame
+							title={
+								previewRoute === '/'
+									? 'Live Homepage Hero & Ribbon'
+									: 'Live /contact Direct Channels Card'
+							}
+							routeBadge={previewRoute}
+						>
+							<div className="space-y-5">
+								{/* Switcher between / and /contact */}
+								<div className="flex items-center gap-1 rounded-lg border border-surface0 bg-mantle p-1 text-xs max-w-xs">
+									<button
+										type="button"
+										onClick={() => setPreviewRoute('/')}
+										className={`flex-1 rounded-md px-2.5 py-1.5 font-medium transition-colors ${
+											previewRoute === '/'
+												? 'bg-base text-accent shadow-sm'
+												: 'text-subtext0 hover:text-text'
+										}`}
+									>
+										Homepage (/)
+									</button>
+									<button
+										type="button"
+										onClick={() => setPreviewRoute('/contact')}
+										className={`flex-1 rounded-md px-2.5 py-1.5 font-medium transition-colors ${
+											previewRoute === '/contact'
+												? 'bg-base text-accent shadow-sm'
+												: 'text-subtext0 hover:text-text'
+										}`}
+									>
+										Contact (/contact)
+									</button>
+								</div>
+
+								{previewRoute === '/' ? (
+									<div className="space-y-6">
+										<Header
+											name={form.name}
+											tagline={form.tagline}
+											location={form.location}
+											status={form.availability_status.trim() || 'Open to opportunities'}
+											summary={form.summary}
+											email={form.email}
+											github={form.github}
+											linkedin={form.linkedin}
+											resume={form.resume}
+										/>
+										<AffiliationRibbon items={affiliations} />
+									</div>
+								) : (
+									<div className="rounded-xl border border-surface0 bg-base p-6 shadow-lg space-y-5 max-w-xl">
+										<div className="space-y-1 border-b border-surface0 pb-4">
+											<h2 className="text-lg font-bold text-text font-mono">Direct Channels</h2>
+											<p className="text-xs text-subtext0">
+												Direct lines of communication and current availability.
+											</p>
+										</div>
+
+										<div className="p-4 rounded-xl bg-surface0/30 border border-surface0 space-y-2">
+											<div className="flex items-center gap-2 text-xs font-mono text-green font-semibold">
+												<span className="w-2 h-2 rounded-full bg-green inline-block animate-pulse" />
+												<span>{form.availability_status.trim() || 'Open to Opportunities'}</span>
+											</div>
+											<p className="text-xs sm:text-[13px] font-sans text-subtext0 leading-relaxed">
+												{form.availability_note.trim() ||
+													'Currently open to software engineering internships, applied ML research roles, and open-source collaborations. I enjoy tackling hard problems in client-side inference, scalable web systems, and data pipelines.'}
+											</p>
+										</div>
+
+										<div className="grid grid-cols-1 gap-2.5 text-xs">
+											<div className="rounded-lg border border-surface0 bg-mantle px-3.5 py-2.5 flex items-center justify-between">
+												<span className="text-subtext0">Direct Email</span>
+												<span className="text-text font-semibold">{form.email}</span>
+											</div>
+											{form.github && (
+												<div className="rounded-lg border border-surface0 bg-mantle px-3.5 py-2.5 flex items-center justify-between">
+													<span className="text-subtext0">GitHub</span>
+													<span className="text-text font-semibold truncate max-w-[240px]">
+														{form.github}
+													</span>
+												</div>
+											)}
+											{form.linkedin && (
+												<div className="rounded-lg border border-surface0 bg-mantle px-3.5 py-2.5 flex items-center justify-between">
+													<span className="text-subtext0">LinkedIn</span>
+													<span className="text-text font-semibold truncate max-w-[240px]">
+														{form.linkedin}
+													</span>
+												</div>
+											)}
+										</div>
+									</div>
+								)}
+							</div>
+						</LivePreviewFrame>
+					</div>
+				)}
+			</div>
+
+			<ConfirmDeleteModal
+				open={Boolean(deleteAffTarget)}
+				title="Remove Affiliation Badge?"
+				itemName={deleteAffTarget?.title}
+				description="Removes this badge from your Hero affiliation ribbon once saved."
+				onCancel={() => setDeleteAffTarget(null)}
+				onConfirm={handleConfirmDeleteAff}
+			/>
 		</div>
 	);
 }

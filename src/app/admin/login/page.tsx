@@ -29,9 +29,9 @@ export default async function AdminLoginPage({ searchParams }: Props) {
 				</div>
 
 				{/* Login Card */}
-				<div className="rounded-2xl border border-surface0/80 bg-mantle/90 backdrop-blur-md p-8 shadow-2xl space-y-6">
+				<div className="rounded-xl border border-surface0 bg-base p-8 shadow-lg space-y-6">
 					{/* Header */}
-					<div className="space-y-2 border-b border-surface0/60 pb-5">
+					<div className="space-y-2 border-b border-surface0 pb-5">
 						<div className="flex items-center justify-between text-xs text-subtext1">
 							<span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-accent">
 								<ShieldCheck className="w-4 h-4 text-accent" />
@@ -88,7 +88,7 @@ export default async function AdminLoginPage({ searchParams }: Props) {
 						</button>
 					</form>
 
-					<div className="pt-2 border-t border-surface0/40 text-center">
+					<div className="pt-2 border-t border-surface0 text-center">
 						<span className="text-[11px] text-subtext0/70 font-mono">
 							Authorized administrator sessions only
 						</span>
