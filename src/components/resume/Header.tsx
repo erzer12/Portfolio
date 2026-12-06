@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { displayText, ensureExternalUrl } from '@/lib/utils';
 
 type HeaderProps = {
@@ -16,14 +17,14 @@ type HeaderProps = {
 };
 
 export function Header({
-	name = 'Harshil P',
-	tagline = 'CS Student & Builder',
-	location = 'Kerala, India',
+	name = DEFAULT_PROFILE.name,
+	tagline = DEFAULT_PROFILE.tagline,
+	location = DEFAULT_PROFILE.location,
 	status = 'Open to work',
 	summary,
-	email = 'harshilp1234@gmail.com',
-	github = 'https://github.com/erzer12',
-	linkedin = 'https://www.linkedin.com/in/harshilp1/',
+	email = DEFAULT_PROFILE.email,
+	github = DEFAULT_PROFILE.github,
+	linkedin = DEFAULT_PROFILE.linkedin,
 	resume,
 }: HeaderProps) {
 	const [hoverPronounce, setHoverPronounce] = useState(false);

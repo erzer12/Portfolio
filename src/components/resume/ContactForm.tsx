@@ -4,12 +4,13 @@ import { AlertCircle, CheckCircle2, Mail, Send } from 'lucide-react';
 import type React from 'react';
 import { useState, useTransition } from 'react';
 import { sendContactEmailAction } from '@/app/actions';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 
 type Props = {
 	recipientEmail?: string;
 };
 
-export function ContactForm({ recipientEmail = 'harshilp1234@gmail.com' }: Props) {
+export function ContactForm({ recipientEmail = DEFAULT_PROFILE.email }: Props) {
 	const [name, setName] = useState('');
 	const [email, setEmail] = useState('');
 	const [message, setMessage] = useState('');

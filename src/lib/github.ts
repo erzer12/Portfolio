@@ -582,6 +582,17 @@ export async function getGithubRepoTelemetry(
 /**
  * Fetch raw README.md from a GitHub repo and normalize relative image links.
  */
+export async function fetchGithubRepoMetadata(owner: string, repo: string) {
+	const res = await fetchGitHub(
+		`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+		{ cache: 'no-store' },
+	);
+	if (!res.ok) {
+		throw new Error(`Failed to fetch repo (${res.status})`);
+	}
+	return res.json();
+}
+
 export async function fetchGithubReadme(
 	owner: string,
 	repo: string,

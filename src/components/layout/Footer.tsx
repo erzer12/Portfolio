@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { FaEnvelope, FaGithub, FaInstagram, FaLinkedin } from 'react-icons/fa6';
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { ensureExternalUrl } from '@/lib/utils';
 
 type Props = {
@@ -14,9 +15,9 @@ type Props = {
 
 export function MinimalFooter({
 	lastCommitSha = '3b18d67',
-	github = 'https://github.com/erzer12',
-	linkedin = 'https://www.linkedin.com/in/harshilp1/',
-	email = 'harshilp1234@gmail.com',
+	github = DEFAULT_PROFILE.github,
+	linkedin = DEFAULT_PROFILE.linkedin,
+	email = DEFAULT_PROFILE.email,
 	instagram,
 }: Props) {
 	// Live session surfing stopwatch

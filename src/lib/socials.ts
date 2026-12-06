@@ -1,3 +1,4 @@
+import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { ensureExternalUrl } from '@/lib/utils';
 import type { FooterLink, Profile } from '@/types';
 
@@ -7,12 +8,6 @@ export type SocialCardItem = {
 	url: string;
 	handle: string;
 	platform: string;
-	category: string;
-};
-
-export type SocialCardGroup = {
-	category: string;
-	items: SocialCardItem[];
 };
 
 /**
@@ -172,8 +167,8 @@ export function detectPlatform(label: string, url: string): string {
 }
 
 /**
- * Merges profile social URLs and CMS external/footer links into deduplicated
- * social cards with categories preserved for /socials.
+ * Merges profile social URLs and CMS external/footer links into a deduplicated,
+ * ordered list of social cards for /socials.
  */
 export function resolveSocialLinks(
 	profile: Profile | null,
@@ -182,7 +177,7 @@ export function resolveSocialLinks(
 	const items: SocialCardItem[] = [];
 	const seenKeys = new Set<string>();
 
-	const pushItem = (id: string, label: string, rawUrl?: string, category = 'Core Socials') => {
+	const pushItem = (id: string, label: string, rawUrl?: string) => {
 		const trimmedUrl = rawUrl?.trim();
 		if (!trimmedUrl) return;
 		const url = ensureExternalUrl(trimmedUrl);
@@ -200,54 +195,18 @@ export function resolveSocialLinks(
 			url,
 			handle: extractSocialHandle(url, label),
 			platform: detectPlatform(label, url),
-			category: category.trim() || 'Other Links',
 		});
 	};
 
-	pushItem(
-		'social-github',
-		'GitHub',
-		profile?.social?.github || 'https://github.com/erzer12',
-		'Core Socials',
-	);
-	pushItem(
-		'social-linkedin',
-		'LinkedIn',
-		profile?.social?.linkedin || 'https://www.linkedin.com/in/harshilp1/',
-		'Core Socials',
-	);
-	pushItem('social-x', 'X', profile?.social?.x || profile?.social?.twitter, 'Core Socials');
-	pushItem('social-instagram', 'Instagram', profile?.social?.instagram, 'Core Socials');
+	pushItem('social-github', 'GitHub', profile?.social?.github || DEFAULT_PROFILE.github);
+	pushItem('social-linkedin', 'LinkedIn', profile?.social?.linkedin || DEFAULT_PROFILE.linkedin);
+	pushItem('social-x', 'X', profile?.social?.x || profile?.social?.twitter);
+	pushItem('social-instagram', 'Instagram', profile?.social?.instagram);
 
 	const sortedLinks = [...footerLinks].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 	for (const link of sortedLinks) {
-		pushItem(
-			`footer-${link.id}`,
-			link.label,
-			link.url,
-			link.category?.trim() || 'Coding & AI Profiles',
-		);
+		pushItem(`footer-${link.id}`, link.label, link.url);
 	}
 
 	return items;
-}
-
-/**
- * Groups social cards by category while preserving encounter order (controlled by CMS ordering).
- */
-export function groupSocialCardsByCategory(items: SocialCardItem[]): SocialCardGroup[] {
-	const map = new Map<string, SocialCardItem[]>();
-	for (const item of items) {
-		const cat = item.category?.trim() || 'Other Links';
-		const list = map.get(cat);
-		if (list) {
-			list.push(item);
-		} else {
-			map.set(cat, [item]);
-		}
-	}
-	return Array.from(map.entries()).map(([category, groupItems]) => ({
-		category,
-		items: groupItems,
-	}));
 }
