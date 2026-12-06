@@ -133,6 +133,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 								document.documentElement.setAttribute('data-accent', accent);
 								document.documentElement.setAttribute('data-font', font);
 								document.documentElement.style.setProperty('--current-accent-color', 'var(--color-' + accent + ')');
+								document.documentElement.style.setProperty('--current-accent-rgb', 'var(--color-' + accent + '-rgb)');
 							} catch(e) {}
 						})();
 					`}

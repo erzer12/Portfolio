@@ -111,7 +111,7 @@ select:focus {
 
 .latte .admin-input-modern,
 [data-theme-mode="light"] .admin-input-modern {
-	background-color: #fff;
+	background-color: var(--color-mantle);
 	border-color: var(--color-surface1);
 	color: var(--color-text);
 }
@@ -133,7 +133,7 @@ select.admin-input-modern option {
 
 .latte select.admin-input-modern option,
 [data-theme-mode="light"] select.admin-input-modern option {
-	background-color: #fff;
+	background-color: var(--color-mantle);
 	color: var(--color-text);
 }
 

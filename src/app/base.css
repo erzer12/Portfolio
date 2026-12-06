@@ -16,37 +16,65 @@
 .mocha {
 	/* Catppuccin Mocha (Dark) */
 	--color-base: #1e1e2e;
+	--color-base-rgb: 30 30 46;
 	--color-mantle: #181825;
+	--color-mantle-rgb: 24 24 37;
 	--color-crust: #11111b;
+	--color-crust-rgb: 17 17 27;
 	--color-surface0: #313244;
+	--color-surface0-rgb: 49 50 68;
 	--color-surface1: #45475a;
+	--color-surface1-rgb: 69 71 90;
 	--color-surface2: #585b70;
+	--color-surface2-rgb: 88 91 112;
 	--color-overlay0: #6c7086;
+	--color-overlay0-rgb: 108 112 134;
 	--color-overlay1: #7f849c;
+	--color-overlay1-rgb: 127 132 156;
 	--color-overlay2: #9399b2;
+	--color-overlay2-rgb: 147 153 178;
 	--color-subtext0: #a6adc8;
+	--color-subtext0-rgb: 166 173 200;
 	--color-subtext1: #bac2de;
+	--color-subtext1-rgb: 186 194 222;
 	--color-text: #cdd6f4;
+	--color-text-rgb: 205 214 244;
 
 	/* Accents */
 	--color-rosewater: #f5e0dc;
+	--color-rosewater-rgb: 245 224 220;
 	--color-flamingo: #f2cdcd;
+	--color-flamingo-rgb: 242 205 205;
 	--color-pink: #f5c2e7;
+	--color-pink-rgb: 245 194 231;
 	--color-mauve: #cba6f7;
+	--color-mauve-rgb: 203 166 247;
 	--color-red: #f38ba8;
+	--color-red-rgb: 243 139 168;
 	--color-maroon: #eba0ac;
+	--color-maroon-rgb: 235 160 172;
 	--color-peach: #fab387;
+	--color-peach-rgb: 250 179 135;
 	--color-yellow: #f9e2af;
+	--color-yellow-rgb: 249 226 175;
 	--color-green: #a6e3a1;
+	--color-green-rgb: 166 227 161;
 	--color-teal: #94e2d5;
+	--color-teal-rgb: 148 226 213;
 	--color-sky: #89dceb;
+	--color-sky-rgb: 137 220 235;
 	--color-sapphire: #74c7ec;
+	--color-sapphire-rgb: 116 199 236;
 	--color-blue: #89b4fa;
+	--color-blue-rgb: 137 180 250;
 	--color-lavender: #b4befe;
+	--color-lavender-rgb: 180 190 254;
 
 	/* Default accent & contrast foreground */
 	--current-accent-color: var(--color-peach);
+	--current-accent-rgb: var(--color-peach-rgb);
 	--accent-fg: #11111b;
+	--accent-fg-rgb: 17 17 27;
 
 	/* Backwards-compatible variables for existing components */
 	--wall: var(--color-base);
@@ -74,37 +102,65 @@
 .latte {
 	/* Soft, balanced light theme (glare-free canvas, clean elevated cards) */
 	--color-base: #f5f6f9;
+	--color-base-rgb: 245 246 249;
 	--color-mantle: #fff;
+	--color-mantle-rgb: 255 255 255;
 	--color-crust: #edf0f5;
+	--color-crust-rgb: 237 240 245;
 	--color-surface0: #e2e6ee;
+	--color-surface0-rgb: 226 230 238;
 	--color-surface1: #cbd2df;
+	--color-surface1-rgb: 203 210 223;
 	--color-surface2: #b3bccd;
+	--color-surface2-rgb: 179 188 205;
 	--color-overlay0: #848d9f;
+	--color-overlay0-rgb: 132 141 159;
 	--color-overlay1: #6b7588;
+	--color-overlay1-rgb: 107 117 136;
 	--color-overlay2: #555e71;
+	--color-overlay2-rgb: 85 94 113;
 	--color-subtext0: #475569;
+	--color-subtext0-rgb: 71 85 105;
 	--color-subtext1: #334155;
+	--color-subtext1-rgb: 51 65 85;
 	--color-text: #181b26;
+	--color-text-rgb: 24 27 38;
 
 	/* Refined, readable accents (eliminated neon glare) */
 	--color-rosewater: #c26553;
+	--color-rosewater-rgb: 194 101 83;
 	--color-flamingo: #c25353;
+	--color-flamingo-rgb: 194 83 83;
 	--color-pink: #be3e95;
+	--color-pink-rgb: 190 62 149;
 	--color-mauve: #7c3aed;
+	--color-mauve-rgb: 124 58 237;
 	--color-red: #dc2626;
+	--color-red-rgb: 220 38 38;
 	--color-maroon: #b91c1c;
+	--color-maroon-rgb: 185 28 28;
 	--color-peach: #ea580c;
+	--color-peach-rgb: 234 88 12;
 	--color-yellow: #d97706;
+	--color-yellow-rgb: 217 119 6;
 	--color-green: #16a34a;
+	--color-green-rgb: 22 163 74;
 	--color-teal: #0d9488;
+	--color-teal-rgb: 13 148 136;
 	--color-sky: #0284c7;
+	--color-sky-rgb: 2 132 199;
 	--color-sapphire: #0369a1;
+	--color-sapphire-rgb: 3 105 161;
 	--color-blue: #2563eb;
+	--color-blue-rgb: 37 99 235;
 	--color-lavender: #6366f1;
+	--color-lavender-rgb: 99 102 241;
 
 	/* Default accent & contrast foreground */
 	--current-accent-color: var(--color-peach);
+	--current-accent-rgb: var(--color-peach-rgb);
 	--accent-fg: #fff;
+	--accent-fg-rgb: 255 255 255;
 
 	/* Backwards-compatible variables for existing components */
 	--wall: var(--color-base);
@@ -122,35 +178,63 @@
 .macchiato {
 	/* Catppuccin Macchiato (Dark) */
 	--color-base: #24273a;
+	--color-base-rgb: 36 39 58;
 	--color-mantle: #1e2030;
+	--color-mantle-rgb: 30 32 48;
 	--color-crust: #181926;
+	--color-crust-rgb: 24 25 38;
 	--color-surface0: #363a4f;
+	--color-surface0-rgb: 54 58 79;
 	--color-surface1: #494d64;
+	--color-surface1-rgb: 73 77 100;
 	--color-surface2: #5b6078;
+	--color-surface2-rgb: 91 96 120;
 	--color-overlay0: #6e738d;
+	--color-overlay0-rgb: 110 115 141;
 	--color-overlay1: #8087a2;
+	--color-overlay1-rgb: 128 135 162;
 	--color-overlay2: #939ab7;
+	--color-overlay2-rgb: 147 154 183;
 	--color-subtext0: #a5adcb;
+	--color-subtext0-rgb: 165 173 203;
 	--color-subtext1: #b8c0e0;
+	--color-subtext1-rgb: 184 192 224;
 	--color-text: #cad3f5;
+	--color-text-rgb: 202 211 245;
 
 	/* Accents */
 	--color-rosewater: #f4dbd6;
+	--color-rosewater-rgb: 244 219 214;
 	--color-flamingo: #f0c6c6;
+	--color-flamingo-rgb: 240 198 198;
 	--color-pink: #f5bde6;
+	--color-pink-rgb: 245 189 230;
 	--color-mauve: #c6a0f6;
+	--color-mauve-rgb: 198 160 246;
 	--color-red: #ed8796;
+	--color-red-rgb: 237 135 150;
 	--color-maroon: #ee99a0;
+	--color-maroon-rgb: 238 153 160;
 	--color-peach: #f5a97f;
+	--color-peach-rgb: 245 169 127;
 	--color-yellow: #eed49f;
+	--color-yellow-rgb: 238 212 159;
 	--color-green: #a6da95;
+	--color-green-rgb: 166 218 149;
 	--color-teal: #8bd5ca;
+	--color-teal-rgb: 139 213 202;
 	--color-sky: #91d7e3;
+	--color-sky-rgb: 145 215 227;
 	--color-sapphire: #7dc4e4;
+	--color-sapphire-rgb: 125 196 228;
 	--color-blue: #8aadf4;
+	--color-blue-rgb: 138 173 244;
 	--color-lavender: #b7bdf8;
+	--color-lavender-rgb: 183 189 248;
 	--current-accent-color: var(--color-peach);
+	--current-accent-rgb: var(--color-peach-rgb);
 	--accent-fg: #181926;
+	--accent-fg-rgb: 24 25 38;
 	--wall: var(--color-base);
 	--wall-dark: var(--color-surface0);
 	--ink: var(--color-text);
@@ -166,35 +250,63 @@
 .frappe {
 	/* Catppuccin Frappé (Dark) */
 	--color-base: #303446;
+	--color-base-rgb: 48 52 70;
 	--color-mantle: #292c3c;
+	--color-mantle-rgb: 41 44 60;
 	--color-crust: #232634;
+	--color-crust-rgb: 35 38 52;
 	--color-surface0: #414559;
+	--color-surface0-rgb: 65 69 89;
 	--color-surface1: #51576d;
+	--color-surface1-rgb: 81 87 109;
 	--color-surface2: #626880;
+	--color-surface2-rgb: 98 104 128;
 	--color-overlay0: #737994;
+	--color-overlay0-rgb: 115 121 148;
 	--color-overlay1: #838ba7;
+	--color-overlay1-rgb: 131 139 167;
 	--color-overlay2: #949cbb;
+	--color-overlay2-rgb: 148 156 187;
 	--color-subtext0: #a5adce;
+	--color-subtext0-rgb: 165 173 206;
 	--color-subtext1: #b5bfe2;
+	--color-subtext1-rgb: 181 191 226;
 	--color-text: #c6d0f5;
+	--color-text-rgb: 198 208 245;
 
 	/* Accents */
 	--color-rosewater: #f2d5cf;
+	--color-rosewater-rgb: 242 213 207;
 	--color-flamingo: #eebebe;
+	--color-flamingo-rgb: 238 190 190;
 	--color-pink: #f4b8e4;
+	--color-pink-rgb: 244 184 228;
 	--color-mauve: #ca9ee6;
+	--color-mauve-rgb: 202 158 230;
 	--color-red: #e78284;
+	--color-red-rgb: 231 130 132;
 	--color-maroon: #ea999c;
+	--color-maroon-rgb: 234 153 156;
 	--color-peach: #ef9f76;
+	--color-peach-rgb: 239 159 118;
 	--color-yellow: #e5c890;
+	--color-yellow-rgb: 229 200 144;
 	--color-green: #a6d189;
+	--color-green-rgb: 166 209 137;
 	--color-teal: #81c8be;
+	--color-teal-rgb: 129 200 190;
 	--color-sky: #99d1db;
+	--color-sky-rgb: 153 209 219;
 	--color-sapphire: #85c1dc;
+	--color-sapphire-rgb: 133 193 220;
 	--color-blue: #8caaee;
+	--color-blue-rgb: 140 170 238;
 	--color-lavender: #babbf1;
+	--color-lavender-rgb: 186 187 241;
 	--current-accent-color: var(--color-peach);
+	--current-accent-rgb: var(--color-peach-rgb);
 	--accent-fg: #232634;
+	--accent-fg-rgb: 35 38 52;
 	--wall: var(--color-base);
 	--wall-dark: var(--color-surface0);
 	--ink: var(--color-text);
@@ -210,58 +322,72 @@
 /* Accent attribute selectors for guaranteed cascade propagation */
 [data-accent="rosewater"] {
 	--current-accent-color: var(--color-rosewater);
+	--current-accent-rgb: var(--color-rosewater-rgb);
 }
 
 [data-accent="flamingo"] {
 	--current-accent-color: var(--color-flamingo);
+	--current-accent-rgb: var(--color-flamingo-rgb);
 }
 
 [data-accent="pink"] {
 	--current-accent-color: var(--color-pink);
+	--current-accent-rgb: var(--color-pink-rgb);
 }
 
 [data-accent="mauve"] {
 	--current-accent-color: var(--color-mauve);
+	--current-accent-rgb: var(--color-mauve-rgb);
 }
 
 [data-accent="red"] {
 	--current-accent-color: var(--color-red);
+	--current-accent-rgb: var(--color-red-rgb);
 }
 
 [data-accent="maroon"] {
 	--current-accent-color: var(--color-maroon);
+	--current-accent-rgb: var(--color-maroon-rgb);
 }
 
 [data-accent="peach"] {
 	--current-accent-color: var(--color-peach);
+	--current-accent-rgb: var(--color-peach-rgb);
 }
 
 [data-accent="yellow"] {
 	--current-accent-color: var(--color-yellow);
+	--current-accent-rgb: var(--color-yellow-rgb);
 }
 
 [data-accent="green"] {
 	--current-accent-color: var(--color-green);
+	--current-accent-rgb: var(--color-green-rgb);
 }
 
 [data-accent="teal"] {
 	--current-accent-color: var(--color-teal);
+	--current-accent-rgb: var(--color-teal-rgb);
 }
 
 [data-accent="sky"] {
 	--current-accent-color: var(--color-sky);
+	--current-accent-rgb: var(--color-sky-rgb);
 }
 
 [data-accent="sapphire"] {
 	--current-accent-color: var(--color-sapphire);
+	--current-accent-rgb: var(--color-sapphire-rgb);
 }
 
 [data-accent="blue"] {
 	--current-accent-color: var(--color-blue);
+	--current-accent-rgb: var(--color-blue-rgb);
 }
 
 [data-accent="lavender"] {
 	--current-accent-color: var(--color-lavender);
+	--current-accent-rgb: var(--color-lavender-rgb);
 }
 
 /* Base reset */

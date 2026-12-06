@@ -198,6 +198,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 				'--current-accent-color',
 				`var(--color-${initialAccent})`,
 			);
+			document.documentElement.style.setProperty(
+				'--current-accent-rgb',
+				`var(--color-${initialAccent}-rgb)`,
+			);
 		} catch {
 			// fallback silently
 		}
@@ -218,6 +222,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 				'--current-accent-color',
 				`var(--color-${accent})`,
 			);
+			document.documentElement.style.setProperty(
+				'--current-accent-rgb',
+				`var(--color-${accent}-rgb)`,
+			);
 		} catch {
 			// ignore
 		}
@@ -231,6 +239,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 			document.documentElement.style.setProperty(
 				'--current-accent-color',
 				`var(--color-${newAccent})`,
+			);
+			document.documentElement.style.setProperty(
+				'--current-accent-rgb',
+				`var(--color-${newAccent}-rgb)`,
 			);
 		} catch {
 			// ignore
