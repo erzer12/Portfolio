@@ -309,17 +309,23 @@ export function MinimalNav({
 							</li>
 						)}
 
-						{extraLinks.length > 0 && (
-							<>
-								<li>
+						{extraLinks.length > 0 &&
+							Array.from(
+								extraLinks.reduce((acc, item) => {
+									const cat = item.category?.trim() || 'Coding & AI Profiles';
+									const list = acc.get(cat);
+									if (list) list.push(item);
+									else acc.set(cat, [item]);
+									return acc;
+								}, new Map<string, FooterLink[]>()),
+							).map(([cat, catLinks]) => (
+								<li key={cat} className="space-y-1">
 									<hr className="my-2.5 border-surface0" />
-								</li>
-								<li className="text-subtext0 px-2 py-1 text-xs uppercase tracking-wider font-semibold">
-									Coding &amp; AI Profiles
-								</li>
-								<li className="px-2 pt-1">
-									<div className="flex flex-wrap gap-1.5">
-										{extraLinks.map((item) => (
+									<div className="text-subtext0 px-2 py-1 text-xs uppercase tracking-wider font-semibold">
+										{cat}
+									</div>
+									<div className="px-2 pt-1 flex flex-wrap gap-1.5">
+										{catLinks.map((item) => (
 											<a
 												key={item.id}
 												href={ensureExternalUrl(item.url)}
@@ -333,8 +339,7 @@ export function MinimalNav({
 										))}
 									</div>
 								</li>
-							</>
-						)}
+							))}
 					</ul>
 				</nav>
 			</aside>

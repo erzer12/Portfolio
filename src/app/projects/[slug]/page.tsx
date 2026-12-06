@@ -2,11 +2,9 @@ import {
 	ArrowLeft,
 	ArrowRight,
 	Calendar,
-	CheckCircle2,
 	ExternalLink,
 	GitCommitHorizontal,
 	GitFork,
-	Layers,
 	ListTree,
 	Scale,
 	Star,
@@ -19,26 +17,21 @@ import { MinimalFooter } from '@/components/layout/Footer';
 import { MinimalNav } from '@/components/layout/Navigation';
 import { ProjectMarkdown } from '@/components/projects/ProjectMarkdown';
 import { ProjectMediaStage } from '@/components/projects/ProjectMediaStage';
-import { ProjectArchitectureDiagram } from '@/components/resume/ProjectArchitectureDiagram';
-import { getCaseStudy } from '@/lib/data/case-studies';
 import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
 import { getProjectBySlug, getProjects } from '@/lib/data/projects';
-import { getGithubRepoTelemetry, getProjectPreviewImage } from '@/lib/github';
+import {
+	fetchGithubReadme,
+	getGithubRepoTelemetry,
+	getProjectPreviewImage,
+	parseGithubRepoUrl,
+} from '@/lib/github';
 import { extractMarkdownHeadings } from '@/lib/markdown';
 import { displayText, ensureExternalUrl } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ slug: string }> };
-
-function resolveProjectSlugs(slug: string) {
-	const lower = slug.toLowerCase();
-	const caseStudySlug =
-		lower === 'historical-risk-explorer' || lower === 'nasa2025' ? 'h-r-e' : slug;
-	const dbSlug = lower === 'h-r-e' || lower === 'historical-risk-explorer' ? 'nasa2025' : slug;
-	return { caseStudySlug, dbSlug };
-}
 
 function formatShortDate(isoDate?: string): string {
 	if (!isoDate) return '';
@@ -53,12 +46,10 @@ function formatShortDate(isoDate?: string): string {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { slug } = await params;
-	const { caseStudySlug, dbSlug } = resolveProjectSlugs(slug);
-	const caseStudy = getCaseStudy(caseStudySlug) || getCaseStudy(slug);
-	const project = (await getProjectBySlug(dbSlug)) || (await getProjectBySlug(slug));
+	const project = await getProjectBySlug(slug);
 
-	const title = project?.title || caseStudy?.title || 'Project Detail';
-	const description = project?.description || caseStudy?.tagline || 'Technical project detail';
+	const title = project?.title || 'Project Detail';
+	const description = project?.description || 'Technical project documentation and overview';
 
 	return {
 		title: `${title} — Harshil P`,
@@ -68,56 +59,61 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProjectDetailPage({ params }: Props) {
 	const { slug } = await params;
-	const { caseStudySlug, dbSlug } = resolveProjectSlugs(slug);
 
-	const [profile, projectFromDb, caseStudy, allProjects, footerLinks] = await Promise.all([
+	const [profile, project, allProjects, footerLinks] = await Promise.all([
 		getProfile(),
-		getProjectBySlug(dbSlug).then((p) => p || getProjectBySlug(slug)),
-		Promise.resolve(getCaseStudy(caseStudySlug) || getCaseStudy(slug)),
+		getProjectBySlug(slug),
 		getProjects(),
 		getFooterLinks(),
 	]);
 
-	if (!projectFromDb && !caseStudy) {
+	if (!project) {
 		notFound();
 	}
 
-	const title = projectFromDb?.title || caseStudy?.title || 'Project Detail';
-	const tagline = projectFromDb?.description || caseStudy?.tagline || '';
-	const longDescription = projectFromDb?.long_description || '';
-	const category = projectFromDb?.category || caseStudy?.category || 'Engineering';
-	const date = projectFromDb?.date || caseStudy?.date || '';
-	const githubUrl = ensureExternalUrl(projectFromDb?.github || caseStudy?.githubUrl);
-	const liveUrl = ensureExternalUrl(projectFromDb?.live || caseStudy?.liveUrl);
-	const tags = projectFromDb?.tags?.length
-		? projectFromDb.tags
-		: caseStudy?.techStack.flatMap((s) => s.items) || ['Engineering', 'Software'];
+	const title = project.title;
+	const tagline = project.description || '';
+	const category = project.category || 'Engineering';
+	const date = project.date || '';
+	const githubUrl = ensureExternalUrl(project.github);
+	const liveUrl = ensureExternalUrl(project.live);
+	const tags = project.tags?.length ? project.tags : ['Engineering', 'Software'];
 
-	const previewImage = getProjectPreviewImage(projectFromDb?.image, githubUrl);
+	const previewImage = getProjectPreviewImage(project.image, githubUrl);
 	const telemetry = await getGithubRepoTelemetry(githubUrl);
-	const headings = extractMarkdownHeadings(longDescription);
 
-	// Determine next and previous projects for navigation
-	const projectList: Array<{ slug: string; title?: string }> =
-		allProjects.length > 0
-			? allProjects
-			: [
-					{ slug: 'signstream', title: 'SignStream' },
-					{ slug: 'h-r-e', title: 'Historical Risk Explorer' },
-					{ slug: 'zen', title: 'Zen' },
-				];
-	const currentIndex = projectList.findIndex(
-		(p) => p.slug === slug || p.slug === dbSlug || p.slug === caseStudySlug,
-	);
+	// Prefer admin-authored / synced Markdown; if blank with a GitHub repo, auto-fetch README.md
+	let markdownContent = project.long_description?.trim() || '';
+	if (!markdownContent && githubUrl) {
+		const parsedRepo = parseGithubRepoUrl(githubUrl);
+		if (parsedRepo) {
+			try {
+				markdownContent = await fetchGithubReadme(
+					parsedRepo.owner,
+					parsedRepo.repo,
+					telemetry?.defaultBranch || 'main',
+				);
+			} catch {
+				markdownContent = '';
+			}
+		}
+	}
+
+	const headings = extractMarkdownHeadings(markdownContent);
+
+	const currentIndex = allProjects.findIndex((p) => p.slug === project.slug);
 	const prevProject =
-		currentIndex > 0 ? projectList[currentIndex - 1] : projectList[projectList.length - 1];
+		allProjects.length > 1
+			? currentIndex > 0
+				? allProjects[currentIndex - 1]
+				: allProjects[allProjects.length - 1]
+			: null;
 	const nextProject =
-		currentIndex >= 0 && currentIndex < projectList.length - 1
-			? projectList[currentIndex + 1]
-			: projectList[0];
-
-	const caseStudyProblem = caseStudy?.overview?.problem;
-	const caseStudySolution = caseStudy?.overview?.solution;
+		allProjects.length > 1
+			? currentIndex >= 0 && currentIndex < allProjects.length - 1
+				? allProjects[currentIndex + 1]
+				: allProjects[0]
+			: null;
 
 	return (
 		<div className="min-h-screen bg-base text-text selection:bg-surface1 selection:text-accent font-mono transition-colors">
@@ -142,7 +138,7 @@ export default async function ProjectDetailPage({ params }: Props) {
 							projects
 						</Link>
 						<span className="text-surface2">/</span>
-						<span className="text-accent font-bold">{slug}</span>
+						<span className="text-accent font-bold">{project.slug}</span>
 					</nav>
 
 					<Link
@@ -169,11 +165,6 @@ export default async function ProjectDetailPage({ params }: Props) {
 								<span>Live Deployment</span>
 							</span>
 						)}
-						{caseStudy?.paperVenue && (
-							<span className="px-2.5 py-0.5 rounded-full bg-accent/10 border border-accent/30 text-[10.5px] text-accent font-semibold">
-								Published: {caseStudy.paperVenue.split('(')[0].trim()}
-							</span>
-						)}
 					</div>
 
 					<h1 className="font-mono text-3xl sm:text-5xl font-bold tracking-tight text-text leading-tight">
@@ -187,20 +178,19 @@ export default async function ProjectDetailPage({ params }: Props) {
 					)}
 				</header>
 
-				{/* ─── 2-Column Showcase: Media & Narrative (Left) + Sticky Spec Rail (Right) ─── */}
+				{/* ─── 2-Column Showcase: Media & Docs (Left) + Sticky Spec Rail (Right) ─── */}
 				<div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 					{/* LEFT MAIN STAGE (8 cols) */}
 					<div className="lg:col-span-8 space-y-8 min-w-0">
-						{/* Interactive Media / Live App Stage */}
 						<ProjectMediaStage
 							title={displayText(title)}
-							slug={slug}
+							slug={project.slug}
 							previewImage={previewImage}
 							liveUrl={liveUrl}
 							githubUrl={githubUrl}
 						/>
 
-						{/* Overview & Technical Narrative */}
+						{/* README / Custom Project Documentation */}
 						<section
 							id="overview"
 							className="scroll-mt-24 border border-surface0 bg-base rounded-xl p-6 sm:p-8 shadow-lg space-y-6"
@@ -208,154 +198,18 @@ export default async function ProjectDetailPage({ params }: Props) {
 							<div className="flex items-center gap-2 border-b border-surface0 pb-3">
 								<span className="text-accent font-bold">{'//'}</span>
 								<h2 className="text-base font-bold text-text uppercase tracking-wider">
-									Overview &amp; Technical Context
+									Documentation &amp; Architecture
 								</h2>
 							</div>
 
-							{/* Structured Problem & Solution Matrix (when available) */}
-							{caseStudyProblem && caseStudySolution && (
-								<div className="grid grid-cols-1 md:grid-cols-2 gap-5 font-sans">
-									<div className="space-y-2.5 bg-surface0/30 p-5 rounded-xl border border-surface0 flex flex-col justify-between">
-										<h3 className="font-mono text-xs font-bold text-text uppercase tracking-wider flex items-center gap-2">
-											<span className="w-1.5 h-1.5 rounded-full bg-accent" />
-											<span>Problem &amp; Motivation</span>
-										</h3>
-										<p className="text-xs sm:text-sm text-subtext0 leading-relaxed flex-grow">
-											{displayText(caseStudyProblem)}
-										</p>
-									</div>
-
-									<div className="space-y-2.5 bg-surface0/30 p-5 rounded-xl border border-surface0 flex flex-col justify-between">
-										<h3 className="font-mono text-xs font-bold text-text uppercase tracking-wider flex items-center gap-2">
-											<span className="w-1.5 h-1.5 rounded-full bg-accent" />
-											<span>Architectural Solution</span>
-										</h3>
-										<p className="text-xs sm:text-sm text-subtext0 leading-relaxed flex-grow">
-											{displayText(caseStudySolution)}
-										</p>
-									</div>
-								</div>
-							)}
-
-							{/* Rich Markdown Documentation + Mermaid Diagrams */}
-							{longDescription && (
-								<div
-									className={
-										caseStudyProblem && caseStudySolution ? 'pt-4 border-t border-surface0' : ''
-									}
-								>
-									{caseStudyProblem && caseStudySolution && (
-										<h3 className="font-mono text-xs font-bold text-text uppercase tracking-wider mb-4">
-											Implementation Details
-										</h3>
-									)}
-									<ProjectMarkdown content={longDescription} />
-								</div>
-							)}
-
-							{!longDescription && !caseStudyProblem && (
+							{markdownContent ? (
+								<ProjectMarkdown content={markdownContent} />
+							) : (
 								<p className="text-xs sm:text-sm text-subtext0 leading-relaxed font-sans">
-									{displayText(tagline || 'Detailed project documentation coming soon.')}
+									{displayText(tagline || 'Detailed documentation coming soon.')}
 								</p>
 							)}
 						</section>
-
-						{/* Visual Architecture Diagram & Pipeline */}
-						{caseStudy?.architecture && (
-							<section
-								id="architecture"
-								className="scroll-mt-24 border border-surface0 bg-base rounded-xl p-6 sm:p-8 shadow-lg space-y-6"
-							>
-								<div className="flex items-center gap-2 border-b border-surface0 pb-3">
-									<span className="text-accent font-bold">{'//'}</span>
-									<h2 className="text-base font-bold text-text uppercase tracking-wider">
-										Execution Pipeline &amp; Architecture
-									</h2>
-								</div>
-
-								{caseStudy.architecture.diagramType && (
-									<ProjectArchitectureDiagram type={caseStudy.architecture.diagramType} />
-								)}
-
-								{caseStudy.architecture.steps && caseStudy.architecture.steps.length > 0 && (
-									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-										{caseStudy.architecture.steps.map((step) => (
-											<div
-												key={step.number}
-												className="p-4 rounded-xl border border-surface0 bg-surface0/20 space-y-2 flex flex-col justify-between hover:border-surface1 transition-colors"
-											>
-												<div className="flex items-center justify-between font-mono text-xs">
-													<span className="text-accent font-bold">{step.number}</span>
-													<span className="text-[10px] px-2 py-0.5 rounded bg-surface0 text-subtext1 border border-surface0">
-														{step.tech}
-													</span>
-												</div>
-												<h4 className="font-bold text-sm text-text font-mono">{step.title}</h4>
-												<p className="text-xs text-subtext0 font-sans leading-relaxed">
-													{step.description}
-												</p>
-											</div>
-										))}
-									</div>
-								)}
-							</section>
-						)}
-
-						{/* Key Engineering Decisions & Highlights */}
-						{caseStudy?.contribution && (
-							<section
-								id="highlights"
-								className="scroll-mt-24 border border-surface0 bg-base rounded-xl p-6 sm:p-8 shadow-lg space-y-6"
-							>
-								<div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface0 pb-3">
-									<div className="flex items-center gap-2">
-										<span className="text-accent font-bold">{'//'}</span>
-										<h2 className="text-base font-bold text-text uppercase tracking-wider">
-											Key Decisions &amp; Engineering Highlights
-										</h2>
-									</div>
-									<span className="text-xs font-mono px-2.5 py-0.5 rounded bg-surface0 text-accent font-semibold">
-										{caseStudy.contribution.nature}
-									</span>
-								</div>
-
-								<div className="grid grid-cols-1 md:grid-cols-2 gap-6 font-sans">
-									{caseStudy.contribution.keyResponsibilities?.length > 0 && (
-										<div className="space-y-3">
-											<h3 className="font-mono text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
-												<CheckCircle2 className="w-3.5 h-3.5 text-accent" />
-												<span>Implementation Scope</span>
-											</h3>
-											<ul className="space-y-2 text-xs sm:text-sm text-subtext0">
-												{caseStudy.contribution.keyResponsibilities.map((resp) => (
-													<li key={resp} className="flex items-start gap-2">
-														<span className="text-accent font-mono select-none mt-0.5">▸</span>
-														<span>{resp}</span>
-													</li>
-												))}
-											</ul>
-										</div>
-									)}
-
-									{caseStudy.contribution.technicalDecisions?.length > 0 && (
-										<div className="space-y-3">
-											<h3 className="font-mono text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
-												<Layers className="w-3.5 h-3.5 text-accent" />
-												<span>Architectural Trade-offs</span>
-											</h3>
-											<ul className="space-y-2 text-xs sm:text-sm text-subtext0">
-												{caseStudy.contribution.technicalDecisions.map((decision) => (
-													<li key={decision} className="flex items-start gap-2">
-														<span className="text-accent font-mono select-none mt-0.5">▸</span>
-														<span>{decision}</span>
-													</li>
-												))}
-											</ul>
-										</div>
-									)}
-								</div>
-							</section>
-						)}
 					</div>
 
 					{/* RIGHT STICKY SPEC RAIL (4 cols) */}
@@ -406,14 +260,6 @@ export default async function ProjectDetailPage({ params }: Props) {
 										<dd className="text-text font-medium text-right">{displayText(date)}</dd>
 									</div>
 								)}
-								{caseStudy?.results?.primaryMetric && (
-									<div className="flex items-center justify-between gap-2">
-										<dt className="text-subtext1 font-mono">Key Result</dt>
-										<dd className="text-accent font-bold text-right">
-											{caseStudy.results.primaryMetric}
-										</dd>
-									</div>
-								)}
 								{telemetry?.license && (
 									<div className="flex items-center justify-between gap-2">
 										<dt className="text-subtext1 font-mono inline-flex items-center gap-1">
@@ -438,7 +284,6 @@ export default async function ProjectDetailPage({ params }: Props) {
 									</span>
 								</div>
 
-								{/* Stats Grid */}
 								<div className="grid grid-cols-3 gap-2 text-center">
 									<div className="p-2.5 rounded-lg bg-surface0/40 border border-surface0">
 										<div className="text-sm font-bold text-text inline-flex items-center gap-1">
@@ -460,7 +305,6 @@ export default async function ProjectDetailPage({ params }: Props) {
 									</div>
 								</div>
 
-								{/* Language Breakdown Bar */}
 								{telemetry.languages.length > 0 && (
 									<div className="space-y-2 pt-1">
 										<div className="h-2 w-full rounded-full overflow-hidden flex bg-surface0">
@@ -490,7 +334,6 @@ export default async function ProjectDetailPage({ params }: Props) {
 									</div>
 								)}
 
-								{/* Latest Commit */}
 								{telemetry.latestCommit && (
 									<a
 										href={telemetry.latestCommit.url}
@@ -533,7 +376,7 @@ export default async function ProjectDetailPage({ params }: Props) {
 						)}
 
 						{/* Card 4: Table of Contents */}
-						{(headings.length > 0 || caseStudy?.architecture) && (
+						{headings.length > 0 && (
 							<nav
 								aria-label="On this page"
 								className="rounded-xl border border-surface0 bg-base p-5 shadow-lg space-y-3"
@@ -548,7 +391,7 @@ export default async function ProjectDetailPage({ params }: Props) {
 											href="#overview"
 											className="block text-subtext0 hover:text-accent transition-colors py-0.5"
 										>
-											Overview &amp; Technical Context
+											Documentation &amp; Architecture
 										</a>
 									</li>
 									{headings.map((h) => (
@@ -564,26 +407,6 @@ export default async function ProjectDetailPage({ params }: Props) {
 											</a>
 										</li>
 									))}
-									{caseStudy?.architecture && (
-										<li>
-											<a
-												href="#architecture"
-												className="block text-subtext0 hover:text-accent transition-colors py-0.5"
-											>
-												Execution Pipeline &amp; Architecture
-											</a>
-										</li>
-									)}
-									{caseStudy?.contribution && (
-										<li>
-											<a
-												href="#highlights"
-												className="block text-subtext0 hover:text-accent transition-colors py-0.5"
-											>
-												Key Decisions &amp; Highlights
-											</a>
-										</li>
-									)}
 								</ul>
 							</nav>
 						)}

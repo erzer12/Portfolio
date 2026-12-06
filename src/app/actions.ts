@@ -87,6 +87,7 @@ export async function saveProfileAction(data: Partial<Profile>) {
 	await saveProfile(data);
 	revalidatePath('/');
 	revalidatePath('/about');
+	revalidatePath('/contact');
 	revalidatePath('/socials');
 	revalidatePath('/admin');
 }

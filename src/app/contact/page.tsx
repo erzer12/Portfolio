@@ -75,12 +75,13 @@ export default async function ContactPage() {
 								<div className="p-4 rounded-xl bg-surface0/30 border border-surface0 space-y-2">
 									<div className="flex items-center gap-2 text-xs font-mono text-green font-semibold">
 										<span className="w-2 h-2 rounded-full bg-green inline-block animate-pulse" />
-										<span>Open to Opportunities</span>
+										<span>
+											{profile?.social?.availability_status?.trim() || 'Open to Opportunities'}
+										</span>
 									</div>
 									<p className="text-xs sm:text-[13px] font-sans text-subtext0 leading-relaxed">
-										Currently open to software engineering internships, applied ML research roles,
-										and open-source collaborations. I enjoy tackling hard problems in client-side
-										inference, scalable web systems, and data pipelines.
+										{profile?.social?.availability_note?.trim() ||
+											'Currently open to software engineering internships, applied ML research roles, and open-source collaborations. I enjoy tackling hard problems in client-side inference, scalable web systems, and data pipelines.'}
 									</p>
 								</div>
 

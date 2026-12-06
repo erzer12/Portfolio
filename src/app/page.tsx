@@ -42,7 +42,7 @@ export default async function Home() {
 						name={profile?.name ?? 'Harshil P'}
 						tagline={profile?.tagline ?? 'CS Student & Builder'}
 						location={profile?.location ?? 'Kerala, India'}
-						status="Open to opportunities"
+						status={profile?.social?.availability_status?.trim() || 'Open to opportunities'}
 						summary={profile?.summary}
 						email={profile?.email ?? 'harshilp1234@gmail.com'}
 						github={profile?.social?.github ?? 'https://github.com/erzer12'}

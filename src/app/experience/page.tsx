@@ -7,169 +7,40 @@ import {
 	ExternalLink,
 	FileCheck2,
 	FolderGit2,
-	GraduationCap,
-	Rocket,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type React from 'react';
 import { MinimalFooter } from '@/components/layout/Footer';
 import { MinimalNav } from '@/components/layout/Navigation';
-import { getAchievements } from '@/lib/data/achievements';
 import { getCertifications } from '@/lib/data/certifications';
-import { getEducation } from '@/lib/data/education';
 import { getExperience } from '@/lib/data/experience';
 import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
 import { getSkills } from '@/lib/data/skills';
+import {
+	buildSCurveSvg,
+	buildTimelineItems,
+	type TimelineIconName,
+	type TimelineLink,
+} from '@/lib/timeline';
 import { displayText, ensureExternalUrl } from '@/lib/utils';
-import type { Achievement, Education, Experience } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
 	title: 'Experience — Harshil P',
 	description:
-		'A timeline of engineering roles, open-source contributions, milestones, certifications, and technical skills.',
+		'Engineering roles, internships, leadership positions, certifications, and technical skills.',
 };
 
-type TimelineLink = {
-	url: string;
-	label: string;
-	isInternal?: boolean;
+const TIMELINE_ICONS: Record<
+	TimelineIconName,
+	React.ComponentType<{ className?: string; style?: React.CSSProperties }>
+> = {
+	code: Code2,
+	briefcase: Briefcase,
 };
-
-type TimelineItem = {
-	id: string;
-	title: string;
-	organization: string;
-	badge?: string;
-	date: string;
-	description?: string;
-	bullets?: string[];
-	tags?: string[];
-	links: TimelineLink[];
-	icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
-	accentColor: string;
-};
-
-const ACCENT_CYCLE = [
-	'var(--color-peach)',
-	'var(--color-blue)',
-	'var(--color-green)',
-	'var(--color-mauve)',
-	'var(--color-teal)',
-	'var(--color-sapphire)',
-];
-
-function isDuplicateAchievement(ach: Achievement, experiences: Experience[]): boolean {
-	const achText = `${ach.title} ${ach.description || ''}`.toLowerCase();
-	return experiences.some((ex) => {
-		const company = ex.company?.toLowerCase().trim();
-		const role = ex.role?.toLowerCase().trim();
-		if (company && achText.includes(company)) return true;
-		if (company.includes('mulearn') && achText.includes('mulearn')) return true;
-		if (
-			(ex.end_date?.toLowerCase().includes('hacktoberfest') ||
-				ex.bullets?.some((b) => b.toLowerCase().includes('hacktoberfest'))) &&
-			achText.includes('hacktoberfest')
-		) {
-			return true;
-		}
-		return Boolean(
-			role &&
-				role.length > 4 &&
-				achText.includes(role) &&
-				company &&
-				achText.includes(company.split(' ')[0]),
-		);
-	});
-}
-
-function buildTimelineItems(
-	experiences: Experience[],
-	achievements: Achievement[],
-	education: Education[],
-): TimelineItem[] {
-	const items: TimelineItem[] = [];
-
-	experiences.forEach((ex, index) => {
-		const links: TimelineLink[] = [];
-		if (ex.repo_url) links.push({ url: ex.repo_url, label: 'Repository' });
-		if (ex.certificate_url) links.push({ url: ex.certificate_url, label: 'Certificate' });
-		if (ex.recommendation_url) links.push({ url: ex.recommendation_url, label: 'Recommendation' });
-		if (ex.related_projects?.length) {
-			for (const slug of ex.related_projects) {
-				if (slug.trim()) {
-					links.push({
-						url: `/projects/${slug.trim()}`,
-						label: `Project: ${slug.trim()}`,
-						isInternal: true,
-					});
-				}
-			}
-		}
-
-		const dateRange = ex.end_date
-			? `${displayText(ex.start_date)} – ${displayText(ex.end_date)}`
-			: `${displayText(ex.start_date)} – Present`;
-
-		items.push({
-			id: `exp-${ex.id}`,
-			title: displayText(ex.role),
-			organization: displayText(ex.company),
-			badge: ex.employment_type ? displayText(ex.employment_type) : undefined,
-			date: dateRange,
-			description: ex.description ? displayText(ex.description) : undefined,
-			bullets: ex.bullets?.filter(Boolean),
-			tags: ex.tags?.filter(Boolean),
-			links,
-			icon: index === 0 ? Code2 : Briefcase,
-			accentColor: ACCENT_CYCLE[index % ACCENT_CYCLE.length],
-		});
-	});
-
-	for (const ach of achievements) {
-		if (isDuplicateAchievement(ach, experiences)) continue;
-		const links: TimelineLink[] = [];
-		if (ach.url) {
-			const trimmed = ach.url.trim();
-			const isInternal = trimmed.startsWith('/');
-			links.push({
-				url: trimmed,
-				label: isInternal ? 'View Case Study' : 'View Recognition',
-				isInternal,
-			});
-		}
-
-		items.push({
-			id: `ach-${ach.id}`,
-			title: displayText(ach.title),
-			organization: 'Milestone & Recognition',
-			date: displayText(ach.date),
-			description: ach.description ? displayText(ach.description) : undefined,
-			links,
-			icon: ach.title.toLowerCase().includes('nasa') ? Rocket : Award,
-			accentColor: 'var(--color-blue)',
-		});
-	}
-
-	education.forEach((edu, idx) => {
-		items.push({
-			id: `edu-${edu.id}`,
-			title: displayText(edu.degree),
-			organization: displayText(edu.school),
-			badge: idx === 0 ? 'Education' : undefined,
-			date: displayText(edu.year),
-			description: edu.description ? displayText(edu.description) : undefined,
-			links: [],
-			icon: GraduationCap,
-			accentColor: 'var(--color-mauve)',
-		});
-	});
-
-	return items;
-}
 
 function TimelineLinks({ links }: { links: TimelineLink[] }) {
 	if (!links.length) return null;
@@ -215,47 +86,16 @@ function TimelineLinks({ links }: { links: TimelineLink[] }) {
 	);
 }
 
-function buildSCurveSvg(nodeCount: number) {
-	const segmentHeight = 220;
-	const topPad = 40;
-	const height = Math.max(240, Math.max(1, nodeCount - 1) * segmentHeight + topPad * 2);
-
-	if (nodeCount <= 1) {
-		return {
-			height,
-			path: `M 140 ${topPad} L 140 ${height - topPad}`,
-		};
-	}
-
-	const segments: string[] = [`M 140 ${topPad}`];
-	for (let i = 0; i < nodeCount - 1; i++) {
-		const y1 = topPad + i * segmentHeight;
-		const y2 = y1 + segmentHeight;
-		const ctrlX = i % 2 === 0 ? 60 : 220;
-		const cy1 = y1 + segmentHeight * 0.35;
-		const cy2 = y1 + segmentHeight * 0.65;
-		segments.push(`C ${ctrlX} ${cy1}, ${ctrlX} ${cy2}, 140 ${y2}`);
-	}
-
-	return {
-		height,
-		path: segments.join(' '),
-	};
-}
-
 export default async function ExperiencePage() {
-	const [profile, experience, education, achievements, certifications, skills, footerLinks] =
-		await Promise.all([
-			getProfile(),
-			getExperience(),
-			getEducation(),
-			getAchievements(),
-			getCertifications(),
-			getSkills(),
-			getFooterLinks(),
-		]);
+	const [profile, experience, certifications, skills, footerLinks] = await Promise.all([
+		getProfile(),
+		getExperience(),
+		getCertifications(),
+		getSkills(),
+		getFooterLinks(),
+	]);
 
-	const milestones = buildTimelineItems(experience, achievements, education);
+	const milestones = buildTimelineItems(experience);
 	const svgCurve = buildSCurveSvg(milestones.length);
 
 	return (
@@ -279,17 +119,17 @@ export default async function ExperiencePage() {
 							</h1>
 						</div>
 						<p className="text-subtext0 text-sm font-sans max-w-2xl leading-relaxed">
-							Engineering roles, milestones, academic background, and verified credentials.
+							Engineering roles, internships, leadership positions, certifications, and technical
+							capabilities.
 						</p>
 					</div>
 				</header>
 
 				{/* Primary Visual Element: CMS-Driven Twisting S-Curve Timeline */}
-				<section aria-label="Career and milestone timeline">
+				<section aria-label="Experience timeline">
 					{milestones.length === 0 ? (
 						<div className="rounded-xl border border-surface0 bg-base p-10 text-center text-xs font-mono text-subtext0 shadow-lg">
-							No timeline entries published yet. Add experience, achievements, or education items in
-							/admin.
+							No experience entries published yet. Add roles in /admin.
 						</div>
 					) : (
 						<div className="relative w-full py-4">
@@ -323,7 +163,7 @@ export default async function ExperiencePage() {
 								<div className="relative space-y-14">
 									{milestones.map((milestone, index) => {
 										const isLeft = index % 2 === 0;
-										const Icon = milestone.icon;
+										const Icon = TIMELINE_ICONS[milestone.iconName];
 
 										return (
 											<div
@@ -437,7 +277,7 @@ export default async function ExperiencePage() {
 								/>
 
 								{milestones.map((milestone) => {
-									const Icon = milestone.icon;
+									const Icon = TIMELINE_ICONS[milestone.iconName];
 
 									return (
 										<div key={milestone.id} className="relative space-y-2">

@@ -47,6 +47,8 @@ export type Profile = {
 		x?: string;
 		instagram?: string;
 		socials_subtitle?: string;
+		availability_status?: string;
+		availability_note?: string;
 		imageMeta?: { x?: number; y?: number; scale?: number };
 		imageCrop?: { left: number; top: number; size: number };
 		avatar_mode?: 'ascii' | 'photo';
