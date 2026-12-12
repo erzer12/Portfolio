@@ -1,0 +1,67 @@
+# Keeps the free-tier Supabase project from auto-pausing after 7 days of inactivity.
+#
+# Required GitHub Repository Secrets (Settings -> Secrets and variables -> Actions):
+#   - SUPABASE_URL       : Your NEXT_PUBLIC_SUPABASE_URL (e.g. https://xxxx.supabase.co)
+#   - SUPABASE_ANON_KEY  : Your NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (anon public key)
+#   - SITE_URL (optional): Deployed site URL (e.g. https://harshilp12.vercel.app)
+#
+# Note: Scheduled GitHub workflows run twice a week (Mondays & Thursdays) so cron queue
+# delays cannot push activity past Supabase's 7-day pause limit. Also note that GitHub
+# automatically disables scheduled workflows after 60 days with no repository commits.
+
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    - cron: '0 9 * * 1,4'
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    name: Ping Supabase REST API
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Query Supabase profile table
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Missing SUPABASE_URL or SUPABASE_ANON_KEY repository secrets."
+            exit 1
+          fi
+
+          BASE_URL="${SUPABASE_URL%/}"
+          case "$SUPABASE_ANON_KEY" in
+            eyJ*)
+              STATUS=$(curl -sS -o /tmp/supabase_ping.json -w "%{http_code}" \
+                -H "apikey: $SUPABASE_ANON_KEY" \
+                -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+                "$BASE_URL/rest/v1/profile?select=id&limit=1")
+              ;;
+            *)
+              STATUS=$(curl -sS -o /tmp/supabase_ping.json -w "%{http_code}" \
+                -H "apikey: $SUPABASE_ANON_KEY" \
+                "$BASE_URL/rest/v1/profile?select=id&limit=1")
+              ;;
+          esac
+
+          echo "Supabase REST ping HTTP status: $STATUS"
+          if [ "$STATUS" -ne 200 ] && [ "$STATUS" -ne 206 ]; then
+            cat /tmp/supabase_ping.json || true
+            exit 1
+          fi
+
+      - name: Warm deployed portfolio sitemap (optional)
+        if: ${{ secrets.SITE_URL != '' }}
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          BASE_SITE="${SITE_URL%/}"
+          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE_SITE/sitemap.xml")
+          echo "Site sitemap warm HTTP status: $STATUS"
+          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 400 ]; then
+            echo "::warning::Site warm returned HTTP $STATUS"
+          fi
