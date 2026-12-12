@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { MinimalFooter } from '@/components/layout/Footer';
 import { MinimalNav } from '@/components/layout/Navigation';
 import { AffiliationRibbon } from '@/components/resume/AffiliationRibbon';
@@ -9,8 +10,25 @@ import { getProfile } from '@/lib/data/profile';
 import { getFeaturedProjects } from '@/lib/data/projects';
 import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { extractGithubUsername, getLatestPortfolioCommitSha, getRecentCommits } from '@/lib/github';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
+
+export async function generateMetadata(): Promise<Metadata> {
+	const profile = await getProfile();
+	const name = profile?.name?.trim() || DEFAULT_PROFILE.name;
+	const tagline = profile?.tagline?.trim() || DEFAULT_PROFILE.tagline;
+
+	return buildPageMetadata({
+		title: `${name} — ${tagline}`,
+		description:
+			profile?.summary ||
+			'Computer Science student specialized in AI/ML products and production software development.',
+		path: '/',
+		type: 'profile',
+		siteName: `${name} Portfolio`,
+	});
+}
 
 export default async function Home() {
 	const [profile, featuredProjects, footerLinks] = await Promise.all([

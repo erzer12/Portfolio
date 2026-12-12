@@ -11,19 +11,23 @@ import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
 import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { extractGithubUsername, getLatestPortfolioCommitSha } from '@/lib/github';
+import { buildPageMetadata } from '@/lib/seo';
 import { ensureExternalUrl } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
 	const profile = await getProfile();
-	const name = profile?.name?.trim() || 'Harshil P';
+	const name = profile?.name?.trim() || DEFAULT_PROFILE.name;
 	const about = resolveAboutContent(profile);
-	return {
+	return buildPageMetadata({
 		title: `${about.heading} — ${name}`,
 		description:
 			profile?.summary || `Learn more about ${name}, background, projects, and interests.`,
-	};
+		path: '/about',
+		image: about.avatar_url || undefined,
+		siteName: `${name} Portfolio`,
+	});
 }
 
 function makeSectionId(title: string): string {

@@ -7,15 +7,17 @@ import { ContactForm } from '@/components/resume/ContactForm';
 import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
 import { DEFAULT_PROFILE } from '@/lib/defaults';
+import { buildPageMetadata } from '@/lib/seo';
 import { ensureExternalUrl } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
 	title: 'Get in Touch — Harshil P',
 	description:
 		'Contact Harshil P regarding software engineering internships, machine learning projects, or open-source collaborations.',
-};
+	path: '/contact',
+});
 
 export default async function ContactPage() {
 	const [profile, footerLinks] = await Promise.all([getProfile(), getFooterLinks()]);

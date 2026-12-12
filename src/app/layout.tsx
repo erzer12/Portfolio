@@ -9,6 +9,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import { ThemeProvider } from '@/components/theme/ThemeContext';
 import { getProfile } from '@/lib/data/profile';
 import { DEFAULT_PROFILE } from '@/lib/defaults';
+import { SITE_URL } from '@/lib/seo';
 
 // Primary monospace — JetBrains Mono (variable font, all weights)
 const jetbrainsMono = JetBrains_Mono({
@@ -48,7 +49,6 @@ export async function generateMetadata(): Promise<Metadata> {
 	const profile = await getProfile();
 	const name = profile?.name ?? DEFAULT_PROFILE.name;
 	const tagline = profile?.tagline ?? DEFAULT_PROFILE.tagline;
-	const ogImageUrl = profile?.social?.about?.avatar_url;
 
 	return {
 		title: {
@@ -69,27 +69,14 @@ export async function generateMetadata(): Promise<Metadata> {
 			'Full-Stack Builder',
 			'Computer Science Student',
 		],
-		metadataBase: new URL('https://harshilp12.vercel.app'),
-		alternates: {
-			canonical: '/',
-		},
+		metadataBase: new URL(SITE_URL),
 		authors: [{ name }],
 
 		openGraph: {
 			title: `${name} — CS Student & Builder`,
 			description: tagline,
-			url: 'https://harshilp12.vercel.app',
+			url: '/',
 			siteName: `${name} Portfolio`,
-			images: ogImageUrl
-				? [
-						{
-							url: ogImageUrl,
-							width: 1200,
-							height: 630,
-							alt: `${name} — Portfolio Preview`,
-						},
-					]
-				: undefined,
 			locale: 'en_IN',
 			type: 'profile',
 			username: 'harshilp1',
@@ -101,7 +88,6 @@ export async function generateMetadata(): Promise<Metadata> {
 			card: 'summary_large_image',
 			title: `${name} — CS Student & Builder`,
 			description: tagline,
-			images: ogImageUrl ? [ogImageUrl] : undefined,
 		},
 
 		robots: {

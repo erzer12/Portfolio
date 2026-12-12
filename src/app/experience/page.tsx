@@ -9,6 +9,7 @@ import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
 import { getSkills } from '@/lib/data/skills';
 import { DEFAULT_PROFILE } from '@/lib/defaults';
+import { buildPageMetadata } from '@/lib/seo';
 import {
 	buildSCurveSvg,
 	buildTimelineItems,
@@ -17,12 +18,13 @@ import {
 } from '@/lib/timeline';
 import { displayText, ensureExternalUrl } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
 	title: 'Experience — Harshil P',
 	description: 'Engineering roles, internships, leadership positions, and technical skills.',
-};
+	path: '/experience',
+});
 
 const TIMELINE_ICONS: Record<
 	TimelineIconName,

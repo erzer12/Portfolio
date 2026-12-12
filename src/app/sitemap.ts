@@ -1,51 +1,47 @@
 import type { MetadataRoute } from 'next';
-import { getAllProjectSlugs } from '@/lib/data/projects';
+import { getProjects } from '@/lib/data/projects';
+import { SITE_URL } from '@/lib/seo';
+
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-	const baseUrl = 'https://harshilp12.vercel.app';
-	const slugs = await getAllProjectSlugs();
+	const projects = await getProjects();
 
-	const projectUrls: MetadataRoute.Sitemap = slugs.map((slug) => ({
-		url: `${baseUrl}/projects/${slug}`,
-		lastModified: new Date(),
+	const projectUrls: MetadataRoute.Sitemap = projects.map((project) => ({
+		url: `${SITE_URL}/projects/${project.slug}`,
+		lastModified: project.created_at ? new Date(project.created_at) : undefined,
 		changeFrequency: 'monthly',
 		priority: 0.8,
 	}));
 
 	return [
 		{
-			url: baseUrl,
-			lastModified: new Date(),
+			url: SITE_URL,
 			changeFrequency: 'weekly',
 			priority: 1.0,
 		},
 		{
-			url: `${baseUrl}/about`,
-			lastModified: new Date(),
+			url: `${SITE_URL}/about`,
 			changeFrequency: 'monthly',
 			priority: 0.9,
 		},
 		{
-			url: `${baseUrl}/projects`,
-			lastModified: new Date(),
+			url: `${SITE_URL}/projects`,
 			changeFrequency: 'weekly',
 			priority: 0.9,
 		},
 		{
-			url: `${baseUrl}/experience`,
-			lastModified: new Date(),
+			url: `${SITE_URL}/experience`,
 			changeFrequency: 'monthly',
 			priority: 0.8,
 		},
 		{
-			url: `${baseUrl}/contact`,
-			lastModified: new Date(),
+			url: `${SITE_URL}/contact`,
 			changeFrequency: 'monthly',
 			priority: 0.7,
 		},
 		{
-			url: `${baseUrl}/socials`,
-			lastModified: new Date(),
+			url: `${SITE_URL}/socials`,
 			changeFrequency: 'monthly',
 			priority: 0.7,
 		},

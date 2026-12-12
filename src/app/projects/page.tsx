@@ -6,14 +6,16 @@ import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
 import { getProjects } from '@/lib/data/projects';
 import { DEFAULT_PROFILE } from '@/lib/defaults';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
 	title: 'Projects & Technical Case Studies — Harshil P',
 	description:
 		'Applied client-side machine learning models, geospatial analysis pipelines, and full-stack software engineering projects.',
-};
+	path: '/projects',
+});
 
 export default async function ProjectsPage() {
 	const [profile, projects, footerLinks] = await Promise.all([

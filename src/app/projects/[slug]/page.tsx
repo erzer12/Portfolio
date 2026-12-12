@@ -28,9 +28,10 @@ import {
 	parseGithubRepoUrl,
 } from '@/lib/github';
 import { extractMarkdownHeadings } from '@/lib/markdown';
+import { buildPageMetadata } from '@/lib/seo';
 import { displayText, ensureExternalUrl } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -51,11 +52,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 	const title = project?.title || 'Project Detail';
 	const description = project?.description || 'Technical project documentation and overview';
+	const previewImage = project
+		? getProjectPreviewImage(project.image, ensureExternalUrl(project.github))
+		: undefined;
 
-	return {
-		title: `${title} — Harshil P`,
+	return buildPageMetadata({
+		title: `${title} — ${DEFAULT_PROFILE.name}`,
 		description,
-	};
+		path: `/projects/${slug}`,
+		image: previewImage || undefined,
+		type: 'article',
+	});
 }
 
 export default async function ProjectDetailPage({ params }: Props) {

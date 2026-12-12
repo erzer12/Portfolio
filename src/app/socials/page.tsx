@@ -6,18 +6,21 @@ import { getFooterLinks } from '@/lib/data/footer';
 import { getProfile } from '@/lib/data/profile';
 import { DEFAULT_PROFILE } from '@/lib/defaults';
 import { extractGithubUsername, getLatestPortfolioCommitSha } from '@/lib/github';
+import { buildPageMetadata } from '@/lib/seo';
 import { resolveSocialLinks } from '@/lib/socials';
 import { ensureExternalUrl } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
 	const profile = await getProfile();
 	const name = profile?.name?.trim() || DEFAULT_PROFILE.name;
-	return {
+	return buildPageMetadata({
 		title: `Socials — ${name}`,
 		description: `Find ${name} across GitHub, LinkedIn, coding platforms, and the web.`,
-	};
+		path: '/socials',
+		siteName: `${name} Portfolio`,
+	});
 }
 
 export default async function SocialsPage() {

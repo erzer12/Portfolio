@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/seo';
 
 export default function robots(): MetadataRoute.Robots {
 	return {
@@ -6,9 +7,9 @@ export default function robots(): MetadataRoute.Robots {
 			{
 				userAgent: '*',
 				allow: '/',
-				disallow: ['/admin', '/admin/login'],
+				disallow: ['/admin', '/admin/login', '/api/'],
 			},
 		],
-		sitemap: 'https://harshilp12.vercel.app/sitemap.xml',
+		sitemap: `${SITE_URL}/sitemap.xml`,
 	};
 }
