@@ -55,10 +55,13 @@ jobs:
           fi
 
       - name: Warm deployed portfolio sitemap (optional)
-        if: ${{ secrets.SITE_URL != '' }}
         env:
           SITE_URL: ${{ secrets.SITE_URL }}
         run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "SITE_URL secret not set; skipping sitemap warm."
+            exit 0
+          fi
           BASE_SITE="${SITE_URL%/}"
           STATUS=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE_SITE/sitemap.xml")
           echo "Site sitemap warm HTTP status: $STATUS"
