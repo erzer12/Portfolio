@@ -184,7 +184,6 @@ drop policy if exists "public_read_footer_links" on footer_links;
 create policy "public_read_footer_links" on footer_links for select using (true);
 
 drop policy if exists "public_submit_testimonials" on testimonials;
-create policy "public_submit_testimonials" on testimonials for insert with check (approved = false);
 
 -- ============================================================
 -- Storage: portfolio_media bucket
@@ -197,14 +196,10 @@ on conflict (id) do nothing;
 drop policy if exists "Public Access to Media" on storage.objects;
 create policy "Public Access to Media" on storage.objects for select using (bucket_id = 'portfolio_media');
 
+-- Drop insecure public/anon storage write policies; service_role bypasses RLS automatically.
 drop policy if exists "Admin Insert Media" on storage.objects;
-create policy "Admin Insert Media" on storage.objects for insert with check (bucket_id = 'portfolio_media');
-
 drop policy if exists "Admin Update Media" on storage.objects;
-create policy "Admin Update Media" on storage.objects for update using (bucket_id = 'portfolio_media');
-
 drop policy if exists "Admin Delete Media" on storage.objects;
-create policy "Admin Delete Media" on storage.objects for delete using (bucket_id = 'portfolio_media');
 
 -- ============================================================
 -- Migrations (safe to re-run on existing databases)
@@ -259,5 +254,6 @@ create table if not exists contact_messages (
 
 alter table contact_messages enable row level security;
 
+-- Inserts happen strictly via Next.js Server Action (supabaseAdmin / service_role)
+-- after rate-limiting, honeypot, and Turnstile verification.
 drop policy if exists "public_insert_contact_messages" on contact_messages;
-create policy "public_insert_contact_messages" on contact_messages for insert with check (true);

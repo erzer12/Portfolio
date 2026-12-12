@@ -1,4 +1,3 @@
-import { supabase } from '@/lib/supabase/client';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import type { ContactMessage } from '@/types';
 
@@ -31,24 +30,13 @@ export async function getContactMessages(): Promise<ContactMessage[]> {
 export async function submitContactMessage(
 	message: Pick<ContactMessage, 'name' | 'email' | 'message'>,
 ) {
-	// Attempt insert via public client first, fallback to supabaseAdmin if needed
-	const { error } = await supabase.from('contact_messages').insert({
+	const { error } = await supabaseAdmin.from('contact_messages').insert({
 		name: message.name,
 		email: message.email,
 		message: message.message,
 		read: false,
 	});
-
-	if (error) {
-		// Fallback to service role admin
-		const { error: adminError } = await supabaseAdmin.from('contact_messages').insert({
-			name: message.name,
-			email: message.email,
-			message: message.message,
-			read: false,
-		});
-		if (adminError) throw adminError;
-	}
+	if (error) throw error;
 }
 
 export async function markContactMessageRead(id: string, read: boolean) {

@@ -2,9 +2,30 @@
 
 import { AlertCircle, CheckCircle2, Mail, Send } from 'lucide-react';
 import type React from 'react';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { sendContactEmailAction } from '@/app/actions';
 import { DEFAULT_PROFILE } from '@/lib/defaults';
+
+declare global {
+	interface Window {
+		turnstile?: {
+			render: (
+				container: HTMLElement,
+				options: {
+					sitekey: string;
+					theme?: 'light' | 'dark' | 'auto';
+					callback?: (token: string) => void;
+					'expired-callback'?: () => void;
+					'error-callback'?: () => void;
+				},
+			) => string;
+			reset: (widgetId?: string) => void;
+			remove: (widgetId?: string) => void;
+		};
+	}
+}
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || '';
 
 type Props = {
 	recipientEmail?: string;
@@ -15,6 +36,10 @@ export function ContactForm({ recipientEmail = DEFAULT_PROFILE.email }: Props) {
 	const [email, setEmail] = useState('');
 	const [message, setMessage] = useState('');
 	const [website, setWebsite] = useState(''); // Honeypot
+	const [turnstileToken, setTurnstileToken] = useState('');
+	const mountedAtRef = useRef<number>(Date.now());
+	const turnstileContainerRef = useRef<HTMLDivElement>(null);
+	const turnstileWidgetIdRef = useRef<string | null>(null);
 	const [fieldErrors, setFieldErrors] = useState<{
 		name?: string;
 		email?: string;
@@ -24,6 +49,57 @@ export function ContactForm({ recipientEmail = DEFAULT_PROFILE.email }: Props) {
 		null,
 	);
 	const [isPending, startTransition] = useTransition();
+
+	useEffect(() => {
+		mountedAtRef.current = Date.now();
+		if (!TURNSTILE_SITE_KEY || !turnstileContainerRef.current) return;
+
+		let cancelled = false;
+		const mountWidget = () => {
+			if (cancelled || !turnstileContainerRef.current || !window.turnstile) return;
+			if (turnstileWidgetIdRef.current) {
+				window.turnstile.remove(turnstileWidgetIdRef.current);
+			}
+			turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+				sitekey: TURNSTILE_SITE_KEY,
+				theme: 'auto',
+				callback: (token: string) => setTurnstileToken(token),
+				'expired-callback': () => setTurnstileToken(''),
+				'error-callback': () => setTurnstileToken(''),
+			});
+		};
+
+		if (window.turnstile) {
+			mountWidget();
+		} else {
+			const existing = document.querySelector<HTMLScriptElement>(
+				'script[data-turnstile-script="true"]',
+			);
+			const script = existing || document.createElement('script');
+			if (!existing) {
+				script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+				script.async = true;
+				script.defer = true;
+				script.dataset.turnstileScript = 'true';
+				document.head.appendChild(script);
+			}
+			script.addEventListener('load', mountWidget);
+			return () => {
+				cancelled = true;
+				script.removeEventListener('load', mountWidget);
+				if (turnstileWidgetIdRef.current && window.turnstile) {
+					window.turnstile.remove(turnstileWidgetIdRef.current);
+				}
+			};
+		}
+
+		return () => {
+			cancelled = true;
+			if (turnstileWidgetIdRef.current && window.turnstile) {
+				window.turnstile.remove(turnstileWidgetIdRef.current);
+			}
+		};
+	}, []);
 
 	const validate = () => {
 		const errors: { name?: string; email?: string; message?: string } = {};
@@ -48,6 +124,14 @@ export function ContactForm({ recipientEmail = DEFAULT_PROFILE.email }: Props) {
 
 		if (!validate()) return;
 
+		if (TURNSTILE_SITE_KEY && !turnstileToken) {
+			setStatusMsg({
+				type: 'error',
+				text: 'Please complete the human verification challenge before sending.',
+			});
+			return;
+		}
+
 		startTransition(async () => {
 			try {
 				await sendContactEmailAction({
@@ -55,6 +139,8 @@ export function ContactForm({ recipientEmail = DEFAULT_PROFILE.email }: Props) {
 					email: email.trim(),
 					message: message.trim(),
 					website, // Honeypot
+					elapsedMs: Math.max(0, Date.now() - mountedAtRef.current),
+					turnstileToken: turnstileToken || undefined,
 				});
 
 				setStatusMsg({
@@ -65,7 +151,15 @@ export function ContactForm({ recipientEmail = DEFAULT_PROFILE.email }: Props) {
 				setEmail('');
 				setMessage('');
 				setFieldErrors({});
+				setTurnstileToken('');
+				if (turnstileWidgetIdRef.current && window.turnstile) {
+					window.turnstile.reset(turnstileWidgetIdRef.current);
+				}
 			} catch (err) {
+				setTurnstileToken('');
+				if (turnstileWidgetIdRef.current && window.turnstile) {
+					window.turnstile.reset(turnstileWidgetIdRef.current);
+				}
 				const errorText =
 					err instanceof Error
 						? err.message
@@ -230,11 +324,12 @@ export function ContactForm({ recipientEmail = DEFAULT_PROFILE.email }: Props) {
 					)}
 				</div>
 
-				{/* Honeypot Field */}
-				<div className="hidden" aria-hidden="true">
+				{/* Honeypot Field (off-screen rather than display:none so scripted bots still fill it) */}
+				<div className="sr-only" aria-hidden="true">
 					<label htmlFor="contact-website">Website</label>
 					<input
 						id="contact-website"
+						name="website"
 						type="text"
 						tabIndex={-1}
 						autoComplete="off"
@@ -242,6 +337,8 @@ export function ContactForm({ recipientEmail = DEFAULT_PROFILE.email }: Props) {
 						onChange={(e) => setWebsite(e.target.value)}
 					/>
 				</div>
+
+				{TURNSTILE_SITE_KEY && <div ref={turnstileContainerRef} className="pt-1" />}
 
 				{/* Submit Button */}
 				<div className="pt-2 mt-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">

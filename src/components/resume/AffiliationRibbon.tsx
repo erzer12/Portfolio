@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { sanitizeSvg } from '@/lib/sanitize';
 import type { Affiliation } from '@/types';
 
 export const DEFAULT_AFFILIATIONS: Affiliation[] = [
@@ -29,15 +30,16 @@ type AffiliationRibbonProps = {
 };
 
 function AffiliationIcon({ item, size = 'sm' }: { item: Affiliation; size?: 'sm' | 'md' }) {
-	// 1. Raw inline SVG code pasted by user in admin panel
-	if (item.icon_svg?.trim().startsWith('<svg')) {
+	// 1. Raw inline SVG code pasted by user in admin panel (sanitized before rendering)
+	const safeSvg = sanitizeSvg(item.icon_svg);
+	if (safeSvg) {
 		return (
 			<div
 				className={`flex items-center justify-center shrink-0 [&>svg]:w-full [&>svg]:h-full [&>svg]:object-contain text-accent ${
 					size === 'sm' ? 'w-6 h-6 max-h-7 max-w-7' : 'w-8 h-8 max-h-10 max-w-10'
 				}`}
-				// biome-ignore lint/security/noDangerouslySetInnerHtml: user-configured inline SVG in admin
-				dangerouslySetInnerHTML={{ __html: item.icon_svg }}
+				// biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized inline SVG
+				dangerouslySetInnerHTML={{ __html: safeSvg }}
 			/>
 		);
 	}

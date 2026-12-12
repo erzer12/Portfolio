@@ -1,7 +1,13 @@
 import { ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { loginAction } from '@/app/actions';
 import { ThemeCustomizerPopover } from '@/components/theme/ThemeCustomizer';
+
+export const metadata: Metadata = {
+	title: 'Admin Login',
+	robots: { index: false, follow: false },
+};
 
 type Props = { searchParams: Promise<{ error?: string }> };
 
@@ -52,8 +58,10 @@ export default async function AdminLoginPage({ searchParams }: Props) {
 					{/* Error Alert */}
 					{error && (
 						<div className="rounded-lg border border-red/40 bg-red/10 px-3.5 py-2.5 text-xs text-red flex items-center gap-2">
-							<span className="font-bold">Error:</span> Invalid access code. Please verify and try
-							again.
+							<span className="font-bold">Error:</span>{' '}
+							{error === 'rate_limit'
+								? 'Too many login attempts. Please wait a few minutes before trying again.'
+								: 'Invalid access code. Please verify and try again.'}
 						</div>
 					)}
 

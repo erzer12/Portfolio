@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Resend } from 'resend';
-import { getExpectedAdminToken, requireAdminAuth } from '@/lib/auth';
+import { createAdminSessionToken, requireAdminAuth, verifyAdminPasscode } from '@/lib/auth';
 import { deleteExperience, saveExperience, updateExperienceOrder } from '@/lib/data/experience';
 import { deleteFooterLink, saveFooterLink, updateFooterLinksOrder } from '@/lib/data/footer';
 import {
@@ -22,16 +22,38 @@ import {
 	fetchGithubRepoMetadata,
 	parseGithubRepoUrl,
 } from '@/lib/github';
+import { checkRateLimit, verifyTurnstileToken } from '@/lib/rate-limit';
+import { sanitizeSvg } from '@/lib/sanitize';
 import type { AboutContent, Experience, FooterLink, Profile, Project, Skill } from '@/types';
+
+const ALLOWED_UPLOAD_MIME_EXTENSIONS: Record<string, string> = {
+	'image/jpeg': 'jpg',
+	'image/png': 'png',
+	'image/webp': 'webp',
+	'image/gif': 'gif',
+	'image/avif': 'avif',
+	'image/svg+xml': 'svg',
+	'application/pdf': 'pdf',
+};
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
 export async function loginAction(formData: FormData) {
-	const code = formData.get('code') as string;
-	if (!code || code !== process.env.ADMIN_ACCESS_CODE) {
+	const rateLimit = await checkRateLimit('admin-login', {
+		limit: 5,
+		windowMs: 15 * 60 * 1000,
+	});
+	if (!rateLimit.allowed) {
+		redirect('/admin/login?error=rate_limit');
+	}
+
+	const code = formData.get('code');
+	if (typeof code !== 'string' || !verifyAdminPasscode(code)) {
 		redirect('/admin/login?error=1');
 	}
-	const token = getExpectedAdminToken();
+	const token = createAdminSessionToken();
 	const cookieStore = await cookies();
 	cookieStore.set('admin_token', token, {
 		httpOnly: true,
@@ -54,12 +76,17 @@ export async function logoutAction() {
 export async function saveProfileAction(data: Partial<Profile>) {
 	await requireAdminAuth();
 	if (data.social) {
+		const sanitizedAffiliations = data.social.affiliations?.map((aff) => ({
+			...aff,
+			icon_svg: aff.icon_svg ? sanitizeSvg(aff.icon_svg) : aff.icon_svg,
+		}));
 		const current = await getProfile();
 		data = {
 			...data,
 			social: {
 				...(current?.social ?? {}),
 				...data.social,
+				...(sanitizedAffiliations ? { affiliations: sanitizedAffiliations } : {}),
 			},
 		};
 	}
@@ -69,6 +96,8 @@ export async function saveProfileAction(data: Partial<Profile>) {
 	revalidatePath('/contact');
 	revalidatePath('/socials');
 	revalidatePath('/admin');
+	revalidatePath('/opengraph-image');
+	revalidatePath('/twitter-image');
 }
 
 export async function saveAboutAction(about: AboutContent) {
@@ -98,6 +127,7 @@ export async function saveProjectAction(data: Partial<Project>) {
 	revalidatePath('/admin');
 	revalidatePath('/projects');
 	revalidatePath('/projects/[slug]', 'page');
+	revalidatePath('/sitemap.xml');
 	if (data.slug) revalidatePath(`/projects/${data.slug}`);
 }
 
@@ -108,6 +138,7 @@ export async function deleteProjectAction(id: string) {
 	revalidatePath('/admin');
 	revalidatePath('/projects');
 	revalidatePath('/projects/[slug]', 'page');
+	revalidatePath('/sitemap.xml');
 }
 
 export async function updateProjectsOrderAction(updates: { id: string; order: number }[]) {
@@ -200,16 +231,32 @@ export async function updateFooterLinksOrderAction(updates: { id: string; order:
 
 export async function uploadMediaAction(formData: FormData) {
 	await requireAdminAuth();
-	const file = formData.get('file') as File;
-	if (!file) throw new Error('No file provided');
+	const file = formData.get('file');
+	if (!(file instanceof File)) throw new Error('No file provided');
+	if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
+		throw new Error('File must be between 1 byte and 10MB.');
+	}
 
-	const fileExt = file.name.split('.').pop();
+	const fileExt = ALLOWED_UPLOAD_MIME_EXTENSIONS[file.type];
+	if (!fileExt) {
+		throw new Error('Unsupported file type. Upload JPEG, PNG, WebP, GIF, AVIF, SVG, or PDF.');
+	}
+
+	let uploadBody: File | Buffer = file;
+	if (file.type === 'image/svg+xml') {
+		const rawSvg = await file.text();
+		const cleanedSvg = sanitizeSvg(rawSvg);
+		if (!cleanedSvg) throw new Error('Invalid or unsafe SVG content.');
+		uploadBody = Buffer.from(cleanedSvg, 'utf8');
+	}
+
 	const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
 	const { getSupabaseAdmin } = await import('@/lib/supabase/server');
 	const adminClient = getSupabaseAdmin();
 
-	let { error } = await adminClient.storage.from('portfolio_media').upload(fileName, file, {
+	let { error } = await adminClient.storage.from('portfolio_media').upload(fileName, uploadBody, {
+		contentType: file.type,
 		cacheControl: '3600',
 		upsert: false,
 	});
@@ -221,7 +268,8 @@ export async function uploadMediaAction(formData: FormData) {
 			(error as { statusCode?: string }).statusCode === '404')
 	) {
 		await adminClient.storage.createBucket('portfolio_media', { public: true });
-		const retry = await adminClient.storage.from('portfolio_media').upload(fileName, file, {
+		const retry = await adminClient.storage.from('portfolio_media').upload(fileName, uploadBody, {
+			contentType: file.type,
 			cacheControl: '3600',
 			upsert: false,
 		});
@@ -318,13 +366,17 @@ export async function fetchUserGithubReposAction(username?: string): Promise<Git
 			user = extractGithubUsername(profile?.social?.github);
 		}
 
+		const ghToken = process.env.GITHUB_TOKEN?.trim();
+		const headers: Record<string, string> = {
+			Accept: 'application/vnd.github.v3+json',
+			'User-Agent': 'Portfolio-CMS',
+		};
+		if (ghToken) headers.Authorization = `Bearer ${ghToken}`;
+
 		const res = await fetch(
 			`https://api.github.com/users/${encodeURIComponent(user)}/repos?sort=updated&per_page=100`,
 			{
-				headers: {
-					Accept: 'application/vnd.github.v3+json',
-					'User-Agent': 'Portfolio-CMS',
-				},
+				headers,
 				next: { revalidate: 60 },
 			},
 		);
@@ -368,6 +420,10 @@ export async function sendContactEmailAction(data: {
 	message: string;
 	/** Honeypot: must be empty. Bots fill this; humans never see it. */
 	website?: string;
+	/** Client-measured interaction duration in ms to reject instant scripted submits (< 1s). */
+	elapsedMs?: number;
+	/** Cloudflare Turnstile verification token (checked when TURNSTILE_SECRET_KEY is set). */
+	turnstileToken?: string;
 }) {
 	// 1. Honeypot check — silently reject bot submissions
 	if (data.website) {
@@ -375,7 +431,29 @@ export async function sendContactEmailAction(data: {
 		return;
 	}
 
-	// 2. Server-side validation
+	// 2. Minimum form interaction timing check (uses client-side elapsed delta so clock skew cannot trigger false positives)
+	if (typeof data.elapsedMs === 'number' && data.elapsedMs >= 0 && data.elapsedMs < 1000) {
+		return;
+	}
+
+	// 3. Per-IP sliding rate limit before hitting DB, Discord, or Resend
+	const rateLimit = await checkRateLimit('contact-submit', {
+		limit: 3,
+		windowMs: 10 * 60 * 1000,
+	});
+	if (!rateLimit.allowed) {
+		throw new Error(
+			`Too many messages sent recently. Please wait ${rateLimit.retryAfterSeconds}s or email directly at ${DEFAULT_PROFILE.email}.`,
+		);
+	}
+
+	// 4. Optional Cloudflare Turnstile verification
+	const turnstileValid = await verifyTurnstileToken(data.turnstileToken);
+	if (!turnstileValid) {
+		throw new Error('Verification check failed. Please refresh the widget and try again.');
+	}
+
+	// 5. Server-side validation
 	if (
 		!data.name ||
 		typeof data.name !== 'string' ||
@@ -408,7 +486,7 @@ export async function sendContactEmailAction(data: {
 	const trimmedEmail = data.email.trim();
 	const trimmedMessage = data.message.trim();
 
-	// 3. Persist to Supabase Database (Guaranteed delivery/archive)
+	// 6. Persist to Supabase Database (Guaranteed delivery/archive)
 	let delivered = false;
 	try {
 		await submitContactMessage({
@@ -422,7 +500,7 @@ export async function sendContactEmailAction(data: {
 		console.error('Failed to store contact message in Supabase:', dbError);
 	}
 
-	// 4. Dispatch Discord Webhook if configured (Instant phone/desktop alert)
+	// 7. Dispatch Discord Webhook if configured (Instant phone/desktop alert)
 	const discordWebhookUrl = process.env.DISCORD_WEBHOOK_URL;
 	if (discordWebhookUrl?.startsWith('http')) {
 		try {
@@ -430,6 +508,7 @@ export async function sendContactEmailAction(data: {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
+					allowed_mentions: { parse: [] },
 					embeds: [
 						{
 							title: '📬 New Portfolio Contact Submission',
@@ -451,7 +530,7 @@ export async function sendContactEmailAction(data: {
 		}
 	}
 
-	// 5. Optional email dispatch via Resend (if credentials are provided)
+	// 8. Optional email dispatch via Resend (if credentials are provided)
 	const apiKey = process.env.RESEND_API_KEY;
 	const emailTo = process.env.EMAIL_TO;
 

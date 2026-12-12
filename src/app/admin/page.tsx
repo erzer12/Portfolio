@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { isAdminAuthenticated } from '@/lib/auth';
 import { getExperience } from '@/lib/data/experience';
@@ -7,6 +8,11 @@ import { getProfile } from '@/lib/data/profile';
 import { getProjects } from '@/lib/data/projects';
 import { getSkills } from '@/lib/data/skills';
 import { AdminShell } from './_components/AdminShell';
+
+export const metadata: Metadata = {
+	title: 'Admin CMS',
+	robots: { index: false, follow: false },
+};
 
 export default async function AdminPage() {
 	const authed = await isAdminAuthenticated();
